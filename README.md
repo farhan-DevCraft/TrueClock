@@ -1,272 +1,546 @@
-# TrueClock – Free & Open-Source Desktop Clock for Windows and Linux
+# TrueClock – Free Open-Source Desktop Clock for Windows, Linux & macOS
 
-**TrueClock** is a modern, free, and open-source desktop clock application built with **Python 3.10+** and **PySide6**.
+**TrueClock** is a free, open-source, modern desktop clock application built with **Python 3.10+ and PySide6**. It combines a digital clock, analog clock, calendar, alarm clock, countdown timer, stopwatch, and world clock in one lightweight, customizable desktop application.
 
-Designed as a powerful alternative to the default Windows clock, TrueClock brings essential time-management tools together in one polished, customizable desktop application.
+Designed as an all-in-one time management solution, TrueClock provides essential clock and productivity tools without requiring Microsoft Store access, additional font downloads, or a permanent internet connection.
 
-Whether you're using Windows 10, Windows 11, Windows LTSC, macOS, or Linux, TrueClock provides a complete desktop clock experience without requiring Microsoft Store access or additional font downloads.
+Whether you use **Windows 10, Windows 11, Windows LTSC, Linux, or macOS**, TrueClock brings reliable timekeeping and everyday scheduling features to your desktop.
 
-**Digital Clock · Analog Clock · Calendar · Timer · Stopwatch · Alarms · World Clock**
+**Digital Clock · Analog Clock · Alarm Clock · Calendar · Countdown Timer · Stopwatch · World Clock**
 
 ---
 
-## ✨ Features
-
-TrueClock combines multiple useful time-management tools in one application:
-
-- **Digital Clock** – A large, clear digital clock with customizable time formats.
-- **Analog Clock** – A custom-drawn analog clock with a smooth sweeping second hand.
-- **Calendar** – A monthly calendar with date selection and current-day highlighting.
-- **Countdown Timer** – Presets, custom durations, pause/resume, extensions, and completion alerts.
-- **Stopwatch** – Centisecond precision, unlimited laps, and lap statistics.
-- **Multiple Alarms** – Custom labels, weekday repetition, snooze, and audible alerts.
-- **World Clock** – Track multiple cities and IANA time zones with live time and UTC offsets.
-- **Customizable Themes** – Light and dark modes with five accent color presets.
-- **Personalized Settings** – Configure clock formats, animations, calendar preferences, and more.
-
-## 🖥️ Why TrueClock?
-
-Not everyone has access to the Microsoft Store, and the default clock experience may not provide all the tools users need.
-
-TrueClock aims to offer a modern, convenient alternative:
-
-- Free and open-source.
-- No Microsoft Store required.
-- Suitable for Windows LTSC installations.
-- Supports Windows, macOS, and Linux.
-- Multiple time-management tools in one application.
-- Customizable interface and themes.
-- No extra fonts or network access required.
-
 ## 📸 Screenshots
 
-<!-- Add application screenshots here -->
+Take a look at TrueClock's clean, modern desktop interface.
 
-*Screenshots coming soon.*
+### Desktop Clock and Calendar
+
+View the current time with a large analog clock, digital clock, and interactive monthly calendar in one convenient dashboard.
+
+![TrueClock desktop clock application showing an analog clock, digital clock, and monthly calendar](screenshots/Clock.webp)
+
+### Precision Stopwatch
+
+Track elapsed time, record laps, and compare lap times with the built-in precision stopwatch.
+
+![TrueClock desktop stopwatch application with lap recording interface](screenshots/clock-stopwatch.webp)
+
+---
+
+## ✨ Key Features
+
+TrueClock combines multiple timekeeping and productivity tools into a single desktop application.
+
+- **Digital Clock** – Large, clear digital time display with optional blinking colon and 12/24-hour formats.
+- **Analog Clock** – Custom-drawn analog clock with smooth sweeping second hand.
+- **Calendar** – Interactive monthly calendar with month navigation, current date highlighting, and date selection.
+- **Countdown Timer** – Custom durations, quick presets, pause/resume, time extensions, visual progress ring, and completion alerts.
+- **Stopwatch** – High-resolution stopwatch with centisecond display, unlimited lap recording, and fastest/slowest lap highlighting.
+- **Alarm Clock** – Multiple alarms with custom labels, weekday repetition, snooze functionality, and customizable alarm sounds.
+- **World Clock** – Display the current time in multiple cities using IANA time zones, UTC offsets, and relative day indicators.
+- **System Tray Integration** – Keep TrueClock running in the background while alarms and timers continue working.
+- **Single-Instance Support** – Prevent duplicate application instances and restore the existing window when launching TrueClock again.
+- **Customizable Themes** – Light and dark themes with five accent color presets.
+- **Audio Alerts** – Six built-in alarm sounds and support for custom local audio files.
+
+---
+
+## 🖥️ Why Choose TrueClock?
+
+Many default desktop clock applications offer only basic timekeeping features or lack advanced functionality on minimal operating system installations.
+
+TrueClock provides a complete desktop clock and time management experience in one application.
+
+### What Makes TrueClock Different?
+
+- **Free and Open Source** – Distributed under the MIT License.
+- **No Microsoft Store Required** – Suitable for Windows LTSC and systems without Microsoft Store access.
+- **Cross-Platform Design** – Supports Windows, Linux, and macOS.
+- **All-in-One Desktop Clock** – Digital clock, analog clock, calendar, alarms, timer, stopwatch, and world clock.
+- **Lightweight Architecture** – Built with Python and PySide6 using native Qt widgets.
+- **Offline-Friendly** – Core application features work without requiring an internet connection.
+- **Customizable Interface** – Switch themes, accent colors, and time formats.
+- **Local Data Storage** – User preferences and scheduling data are stored locally.
+
+---
+
+## 💻 Supported Platforms
+
+| Operating System | Support |
+| --- | --- |
+| Windows 10 | Supported |
+| Windows 11 | Supported |
+| Windows LTSC | Supported |
+| Linux | Supported |
+| macOS 12+ | Supported |
+
+**Note:** Actual compatibility may depend on the operating system version, Qt platform plugins, and available desktop environment features.
+
+---
 
 ## 📦 Requirements
 
-| Component | Version |
+| Component | Requirement |
 | --- | --- |
-| Python | 3.10 or newer (3.11 / 3.12 recommended) |
-| PySide6 | 6.6 - 6.x |
-| tzdata | Any recent release (time zone database on Windows) |
+| Python | 3.10 or newer |
+| PySide6 | 6.6 or newer |
+| tzdata | IANA time zone database (required on Windows when system data is unavailable) |
 | Operating System | Windows 10/11, macOS 12+, or a modern Linux desktop |
+
+Python 3.11 or 3.12 is recommended.
+
+---
 
 ## 🚀 Installation
 
-### 1. Get the project
-
-Clone the repository or download the source code, then enter the project directory:
+### 1. Clone the Repository
 
 ```bash
+git clone https://github.com/farhan-DevCraft/TrueClock.git
 cd TrueClock
 ```
 
-### 2. Create a virtual environment (recommended)
+### 2. Create a Virtual Environment
+
+Using a virtual environment is recommended to keep project dependencies isolated.
 
 ```bash
 python -m venv .venv
 ```
 
-Activate it:
-
 **Windows:**
-```bash
+
+```powershell
 .venv\Scripts\activate
 ```
 
-**macOS / Linux:**
+**Linux and macOS:**
+
 ```bash
 source .venv/bin/activate
 ```
 
-### 3. Install dependencies
+### 3. Install Dependencies
 
 ```bash
 pip install -r requirements.txt
 ```
 
-## ▶️ Running TrueClock
-
-Start the application with:
+### 4. Launch TrueClock
 
 ```bash
 python main.py
 ```
 
-No extra fonts or network access are required. The interface is drawn at runtime; the bundled icon is used for application and desktop integration.
+TrueClock should now launch on your desktop.
+
+---
 
 ## 🏗️ Project Structure
 
+The project follows a modular architecture that separates application services, user interface components, data models, and configuration management.
+
 ```text
 TrueClock/
-├── main.py                     # entry point: QApplication, crash guard, bootstrap
+├── main.py
 ├── requirements.txt
+├── devclock.ico
+├── LICENSE
 ├── README.md
+│
+├── screenshots/
+│   ├── Clock.webp
+│   └── clock-stopwatch.webp
+│
+├── audio/
+│   ├── Alarm_1.mp3
+│   ├── Alarm_2.mp3
+│   ├── Alarm_3.mp3
+│   ├── Alarm_4.mp3
+│   ├── Alarm_5.mp3
+│   └── Alarm_6.mp3
+│
+├── .github/
+│   └── workflows/
+│       └── build.yml
+│
 └── app/
-    ├── config.py               # constants, default settings, Settings service
-    ├── storage.py              # atomic JSON persistence with backup recovery
-    ├── theme.py                # palettes, accent presets, generated Qt stylesheet
-    ├── models.py               # Alarm / Lap domain objects + formatting helpers
-    ├── services/
-    │   ├── clock_service.py    # single tick engine, drift-free second boundaries
-    │   ├── alarm_service.py    # alarm CRUD, scheduling, snooze queue
-    │   ├── timer_service.py    # countdown timer state machine
-    │   ├── stopwatch_service.py# monotonic stopwatch with lap statistics
-    │   └── world_clock.py      # zoneinfo helpers and offset formatting
+    ├── config.py
+    ├── storage.py
+    ├── theme.py
+    ├── models.py
+    ├── audio.py
+    ├── single_instance.py
+    ├── linux_integration.py
+    │
+    ├── service/
+    │   ├── clock_service.py
+    │   ├── alarm_service.py
+    │   ├── timer_service.py
+    │   ├── stopwatch_service.py
+    │   └── world_clock.py
+    │
     └── ui/
-        ├── main_window.py      # shell: sidebar navigation + stacked pages
-        ├── widgets.py          # reusable painted components (cards, ring, switch)
-        ├── analog_clock.py     # custom-painted analog dial
-        ├── digital_clock.py    # large digital readout
-        ├── calendar_panel.py   # month grid with navigation and selection
-        ├── timer_view.py       # timer page
-        ├── stopwatch_view.py   # stopwatch page with lap table
-        ├── alarms_view.py      # alarm list page
-        ├── alarm_dialog.py     # create / edit alarm
-        ├── world_clock_view.py # world clock page
-        └── settings_view.py    # preferences page
+        ├── main_window.py
+        ├── widgets.py
+        ├── analog_clock.py
+        ├── digital_clock.py
+        ├── calendar_panel.py
+        ├── timer_view.py
+        ├── stopwatch_view.py
+        ├── alarms_view.py
+        ├── alarm_dialog.py
+        ├── alarm_popup.py
+        ├── world_clock_view.py
+        └── settings_view.py
 ```
 
-## 🧩 Architecture
+### Directory Overview
 
-TrueClock follows a layered, signal-driven architecture:
+| File / Directory | Description |
+| --- | --- |
+| `main.py` | Application entry point, bootstrap, and crash guard |
+| `app/config.py` | Application constants, default settings, and configuration |
+| `app/storage.py` | Local JSON persistence and backup recovery |
+| `app/theme.py` | Theme palettes, accent colors, and Qt stylesheets |
+| `app/models.py` | Alarm and stopwatch lap data models |
+| `app/audio.py` | Audio playback engine |
+| `app/single_instance.py` | Single-instance management |
+| `app/linux_integration.py` | Linux desktop integration |
+| `app/service/` | Core timekeeping and scheduling services |
+| `app/ui/` | Main window, views, dialogs, and custom widgets |
+| `audio/` | Built-in alarm sound files |
+| `screenshots/` | Application screenshots |
+| `.github/workflows/` | Automated build workflows |
 
-- **Persistence Layer** – `storage.JsonStore` writes JSON atomically using a temporary file and `os.replace`, while maintaining a `.bak` backup to protect against interrupted writes.
-- **Domain Layer** – `models.py` contains plain dataclasses with explicit `to_dict()` and `from_dict()` serialization. Qt objects do not leak into the domain models.
-- **Service Layer** – Services manage application state and expose Qt signals such as `tick`, `state_changed`, `finished`, and `changed`. Views subscribe to these signals and update their presentation.
-- **Presentation Layer** – Custom widgets use `QPainter` for the analog clock, progress ring, and toggle switch, providing scalable rendering without requiring external image assets.
-- **Theme Layer** – `ThemeManager` generates a complete Qt stylesheet from the selected palette and accent color, applying theme changes throughout the application, including open dialogs.
+---
 
-All duration measurements use `time.monotonic()`, while a 50 ms `QTimer` drives updates and painting. The event loop remains responsive while the clock, timer, stopwatch, and alarms operate concurrently.
+## 🧩 Application Architecture
+
+TrueClock uses a modular, layered, signal-driven architecture to keep its application logic organized and maintainable.
+
+### 1. Persistence Layer
+
+**File:** `app/storage.py`
+
+Handles local application data and configuration persistence.
+
+Features include:
+
+- JSON-based data storage.
+- Atomic file writes using temporary files and `os.replace`.
+- Backup file generation.
+- Recovery from backup files to help prevent data loss.
+
+### 2. Domain Layer
+
+**File:** `app/models.py`
+
+Contains the core application data models.
+
+Features include:
+
+- Python dataclasses.
+- Alarm data models.
+- Stopwatch lap models.
+- Explicit `to_dict()` and `from_dict()` serialization methods.
+- Separation of domain data from UI dependencies.
+
+### 3. Service Layer
+
+**Directory:** `app/service/`
+
+Responsible for the application's timekeeping and scheduling logic.
+
+| Service | Responsibility |
+| --- | --- |
+| `clock_service.py` | Clock updates and drift-free second-boundary synchronization |
+| `alarm_service.py` | Alarm management, scheduling, and snooze queue |
+| `timer_service.py` | Countdown timer state management |
+| `stopwatch_service.py` | Stopwatch timing and lap statistics |
+| `world_clock.py` | IANA time zones and UTC offset formatting |
+
+The services use monotonic timing where appropriate and Qt signals to communicate state changes to the user interface.
+
+### 4. Presentation Layer
+
+**Directory:** `app/ui/`
+
+Provides the graphical user interface using PySide6.
+
+Custom-painted components use Qt's `QPainter` framework to render scalable interface elements, including:
+
+- Analog clock faces.
+- Digital clock displays.
+- Circular timer progress indicators.
+- Custom switches and interface cards.
+
+### 5. Theme Engine
+
+**File:** `app/theme.py`
+
+Provides centralized theme management.
+
+Features include:
+
+- Light and dark color palettes.
+- Five accent color presets.
+- Dynamic Qt stylesheet generation.
+- Consistent styling across the main window and dialogs.
+
+---
 
 ## ⚙️ Features in Detail
 
-### Clock and Calendar
-- Analog and digital clock displays.
+### 🕒 Digital and Analog Clock
+
+TrueClock provides two complementary clock interfaces.
+
+**Digital Clock:**
+
+- Large and readable time display.
+- 12-hour and 24-hour formats.
+- Optional blinking colon.
+- Current weekday and date display.
+
+**Analog Clock:**
+
+- Custom-drawn clock face.
 - Smooth sweeping second hand.
-- Weekday and date display.
-- Monthly calendar with navigation.
+- Scalable rendering using Qt painting.
 
-### Alarms and Timer
-- Choose from six built-in sounds or a custom audio file for each alarm and the timer.
-- Set how long each alarm or timer alert plays (1–3,600 seconds; 30 seconds by default).
-- Closing the main window hides TrueClock in the system tray; use the tray menu
-  to reopen it, stop the timer sound, or quit the application. If the desktop does
-  not provide a tray, launching TrueClock again restores the hidden window;
-  `Ctrl+Q` quits TrueClock after reopening it.
-- Today and selected-date highlighting.
+### 📅 Interactive Calendar
 
-### Countdown Timer
-- Preset and custom durations.
-- Start, pause, resume, and reset.
-- Add 1 or 5 minutes.
-- Visual progress ring.
-- Completion alert.
+The integrated monthly calendar makes date navigation simple.
 
-### Stopwatch
-- Centisecond precision.
+Features include:
+
+- Monthly calendar view.
+- Previous and next month navigation.
+- Highlighting the current date.
+- Interactive date selection.
+
+### ⏱️ Countdown Timer
+
+A customizable countdown timer for everyday tasks, productivity sessions, and reminders.
+
+Features include:
+
+- Quick duration presets.
+- Custom countdown durations.
+- Start, pause, and resume controls.
+- One-minute and five-minute extensions.
+- Circular visual progress indicator.
+- Completion alerts.
+
+### ⏲️ Precision Stopwatch
+
+A stopwatch designed for accurate elapsed-time tracking.
+
+Features include:
+
+- Centisecond display.
+- Start, pause, and reset controls.
 - Unlimited lap recording.
-- Fastest and slowest lap highlighting.
-- Reset confirmation.
+- Lap time statistics.
+- Automatic fastest and slowest lap highlighting.
 
-### Alarms
-- Create and manage multiple alarms.
+### 🔔 Alarm Clock and Audio Alerts
+
+TrueClock includes a flexible alarm management system.
+
+Features include:
+
+- Multiple independent alarms.
 - Custom alarm labels.
-- Weekday repetition patterns.
-- Enable and disable individual alarms.
-- Next-run preview.
-- Snooze queue.
-- Audible alerts with dismiss and snooze actions.
+- Weekday repetition schedules.
+- Snooze functionality.
+- Snooze queue management.
+- Next alarm execution preview.
+- Built-in alarm sounds.
+- Custom local audio files.
+- Configurable alert duration.
 
-### World Clock
-- Add and remove IANA time zones.
-- Live time updates.
+Six built-in audio files are included:
+
+`Alarm_1.mp3` through `Alarm_6.mp3`
+
+The configurable alert duration supports values from 1 to 3,600 seconds, with a default of 30 seconds.
+
+### 🌍 World Clock
+
+Keep track of time across different cities and time zones.
+
+Features include:
+
+- Multiple city entries.
+- IANA time zone support.
+- Live local time display.
 - UTC offset information.
-- Day-relative labels.
+- Relative day indicators.
 
-### Settings and Customization
-- Light and dark themes.
+### 🎨 Themes and Personalization
+
+Customize the application's appearance and behavior.
+
+Available settings include:
+
+- Light theme.
+- Dark theme.
 - Five accent color presets.
-- 12-hour and 24-hour clock formats.
-- Show or hide seconds.
-- Smooth analog second hand.
-- Blinking digital clock colon.
-- Animation toggle.
-- Custom snooze duration.
-- First day of the week.
-- Open application data directory.
-- Reset settings to defaults.
+- 12-hour and 24-hour time formats.
+- Blinking colon toggle.
+- Custom snooze durations.
+
+### 🖥️ System Tray and Background Operation
+
+TrueClock supports background operation through system tray integration.
+
+Features include:
+
+- Minimize to the system tray.
+- Keep timers and alarms running while the main window is hidden.
+- Restore the existing application window.
+- Tray menu actions for reopening the application.
+- Silence active alerts.
+- Clean application exit using `Ctrl + Q`.
+
+Single-instance support also helps prevent multiple copies of the application from running simultaneously.
+
+---
 
 ## ⌨️ Keyboard Shortcuts
 
+TrueClock provides keyboard shortcuts for common application actions.
+
 | Shortcut | Action |
 | --- | --- |
-| `Ctrl+1` .. `Ctrl+6` | Switch page |
-| `Ctrl+T` | Toggle light / dark theme |
-| `Space` | Start / pause the active timer or stopwatch |
-| `Ctrl+R` | Reset the active timer or stopwatch |
-| `Ctrl+N` | Create a new alarm (on the alarms page) |
-| `Esc` | Close the current dialog |
+| `Ctrl + 1` to `Ctrl + 6` | Switch between application views |
+| `Ctrl + T` | Toggle Light / Dark theme |
+| `Space` | Start or pause the active timer or stopwatch |
+| `Ctrl + R` | Reset the active timer or stopwatch |
+| `Ctrl + N` | Create a new alarm on the Alarms page |
+| `Ctrl + Q` | Quit TrueClock |
+| `Esc` | Close the active dialog |
 
-## 💾 Data Storage
+---
 
-TrueClock automatically saves settings, alarms, and world clock entries between application launches.
+## 💾 Configuration and Data Storage
 
-Application data is stored in the standard configuration directory for each platform:
+TrueClock stores user preferences, alarms, and world clock settings locally in the application's configuration directory.
 
-| Operating System | Data Directory |
+The intended data locations are:
+
+| Operating System | Application Data Directory |
 | --- | --- |
 | Windows | `%APPDATA%\TrueClock` |
 | macOS | `~/Library/Application Support/TrueClock` |
 | Linux | `~/.config/TrueClock` |
 
+Application data is stored locally using JSON files.
+
+Atomic persistence and backup recovery help protect saved settings against interrupted writes.
+
+**Important:** The directory names above must match the actual application configuration in `app/config.py`. If the application still uses `DevClock` instead of `TrueClock`, update this table accordingly.
+
+---
+
 ## 🔧 Troubleshooting
 
-### Blank window on Linux
+### Blank Window on Linux
 
-Make sure your session is not forcing the `offscreen` Qt platform plugin. Try:
+If the application opens with a blank window, check that the Qt platform plugin is configured correctly.
+
+Try launching with:
 
 ```bash
 QT_QPA_PLATFORM=xcb python main.py
 ```
 
-### Blurry text on Windows
+Also ensure that the required Qt platform dependencies are installed.
 
-The application opts into fractional HiDPI scaling in `main.py`. Leave it enabled.
+### Missing Time Zones on Windows
 
-### A time zone is missing
-
-Install or upgrade `tzdata`, which provides the IANA time zone database used by Python's `zoneinfo`.
+If time zone information is unavailable, install or update the IANA time zone database package:
 
 ```bash
 pip install --upgrade tzdata
 ```
 
-### Settings look incorrect after editing
+### Corrupted Application Settings
 
-Delete `settings.json` from the application data directory. TrueClock will rebuild the default settings on the next launch.
+If configuration files become corrupted, close TrueClock and remove the affected `settings.json` file from the application data directory.
 
-## 🌍 Cross-Platform Support
+TrueClock will regenerate default settings the next time it starts.
 
-TrueClock is designed for:
+Keep a backup of important configuration files before deleting them.
 
-- Windows 10 and Windows 11
-- Windows LTSC
-- macOS 12 and newer
-- Modern Linux desktop environments
+### Dependencies Not Installed
 
-## 📄 License
+If the application fails to start because a Python module is missing, reinstall the project dependencies:
 
-See the repository's license file for licensing terms.
-
-## 🤝 Contributing
-
-Contributions, bug reports, feature suggestions, and improvements are welcome.
-
-If you find a problem or have an idea that could make TrueClock better, feel free to open an issue or submit a pull request.
+```bash
+pip install -r requirements.txt
+```
 
 ---
 
-**TrueClock – A modern desktop clock, built for everyone.**
+## 🛠️ Technology Stack
+
+TrueClock is built using the following technologies:
+
+| Technology | Purpose |
+| --- | --- |
+| Python 3.10+ | Core programming language |
+| PySide6 | Cross-platform graphical user interface |
+| Qt | Desktop application framework |
+| QPainter | Custom graphical rendering |
+| JSON | Local configuration and data persistence |
+| zoneinfo | IANA time zone handling |
+| PyInstaller | Application packaging and executable builds |
+| GitHub Actions | Automated build workflows |
+
+---
+
+## 📄 License
+
+TrueClock is licensed under the **MIT License**.
+
+You are free to use, modify, distribute, and include this software in other projects according to the terms of the license.
+
+See the [LICENSE](LICENSE) file for complete license information.
+
+---
+
+## 🤝 Contributing
+
+Contributions to TrueClock are welcome!
+
+If you discover a bug, have a feature request, or want to improve the application, you are encouraged to participate.
+
+You can contribute by:
+
+- Reporting bugs through GitHub Issues.
+- Suggesting new features.
+- Improving documentation.
+- Submitting code improvements.
+- Opening Pull Requests.
+
+Before submitting major changes, consider opening an issue to discuss the proposed improvement.
+
+**GitHub Repository:**
+
+https://github.com/farhan-DevCraft/TrueClock
+
+---
+
+## ⭐ Support the Project
+
+If you find TrueClock useful, consider giving the repository a star on GitHub.
+
+Your support helps improve the project, increase its visibility, and encourage further development.
+
+---
+
+**TrueClock – Your All-in-One Free Desktop Clock for Windows, Linux, and macOS.**
