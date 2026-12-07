@@ -28,6 +28,25 @@ Track elapsed time, record laps, and compare lap times with the built-in precisi
 
 ---
 
+## 📥 Download TrueClock
+
+**Latest release: [TrueClock v1.0.0](https://github.com/farhan-DevCraft/TrueClock/releases/tag/v1.0.0)**
+
+Choose the package for your operating system:
+
+| Platform | Package | Download |
+| --- | --- | --- |
+| Windows 10 / 11 / LTSC (64-bit) | `TrueClock-1.0.0-Windows-x64.zip` | [Download for Windows](https://github.com/farhan-DevCraft/TrueClock/releases/download/v1.0.0/TrueClock-1.0.0-Windows-x64.zip) |
+| Linux (64-bit) | `TrueClock-1.0.0-Linux-x64.zip` | [Download for Linux](https://github.com/farhan-DevCraft/TrueClock/releases/download/v1.0.0/TrueClock-1.0.0-Linux-x64.zip) |
+
+These links download the v1.0.0 release assets directly. For release notes, older versions, or other available packages, visit the [TrueClock Releases page](https://github.com/farhan-DevCraft/TrueClock/releases).
+
+**Prefer to build from source?** Follow the [installation instructions](#-installation) below.
+
+> **macOS:** A macOS package is not listed here because a downloadable macOS release asset is not currently provided. Check the [Releases page](https://github.com/farhan-DevCraft/TrueClock/releases) for future availability.
+
+---
+
 ## ✨ Key Features
 
 TrueClock combines multiple timekeeping and productivity tools into a single desktop application.
