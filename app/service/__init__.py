@@ -1,0 +1,1 @@
+"""Service layer: stateful, Qt-signal driven application logic."""

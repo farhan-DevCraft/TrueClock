@@ -1,0 +1,70 @@
+name: Build TrueClock
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            platform: windows
+          - os: ubuntu-22.04
+            platform: linux
+          - os: macos-latest
+            platform: macos
+
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install pyinstaller pillow
+
+      - name: Build Windows executable
+        if: matrix.platform == 'windows'
+        run: |
+          pyinstaller --noconfirm --clean --onefile --windowed --name TrueClock --icon trueclock.ico --add-data "trueclock.ico;." --add-data "audio;audio" main.py
+
+      - name: Build Linux executable
+        if: matrix.platform == 'linux'
+        run: |
+          python -c "from PIL import Image; ico = Image.open('trueclock.ico'); sizes = getattr(ico, 'ico', ico).sizes() if hasattr(getattr(ico, 'ico', ico), 'sizes') else []; best = max(sizes, key=lambda s: s[0]*s[1]) if sizes else ico.size; img = ico.getimage(best) if hasattr(ico, 'getimage') else ico; img.convert('RGBA').save('trueclock.png')"
+          pyinstaller --noconfirm --clean --onefile --windowed --name TrueClock --icon trueclock.png --add-data "trueclock.png:." --add-data "trueclock.ico:." --add-data "audio:audio" main.py
+
+      - name: Build macOS application
+        if: matrix.platform == 'macos'
+        run: |
+          mkdir -p TrueClock.iconset
+          python -c "from PIL import Image; im = Image.open('trueclock.ico').convert('RGBA'); [im.resize((s, s), Image.Resampling.LANCZOS).save(f'TrueClock.iconset/icon_{s}x{s}.png') for s in (16, 32, 128, 256, 512)]"
+          cp TrueClock.iconset/icon_16x16.png TrueClock.iconset/icon_16x16@2x.png
+          cp TrueClock.iconset/icon_32x32.png TrueClock.iconset/icon_32x32@2x.png
+          cp TrueClock.iconset/icon_128x128.png TrueClock.iconset/icon_128x128@2x.png
+          cp TrueClock.iconset/icon_256x256.png TrueClock.iconset/icon_256x256@2x.png
+          cp TrueClock.iconset/icon_512x512.png TrueClock.iconset/icon_512x512@2x.png
+          iconutil -c icns TrueClock.iconset
+          pyinstaller --noconfirm --clean --onefile --windowed --name TrueClock --icon TrueClock.icns --add-data "trueclock.ico:." --add-data "audio:audio" main.py
+
+      - name: Upload build
+        uses: actions/upload-artifact@v4
+        with:
+          name: TrueClock-${{ matrix.platform }}
+          path: dist/
