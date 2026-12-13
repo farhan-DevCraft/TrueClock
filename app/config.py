@@ -18,7 +18,7 @@ from PySide6.QtCore import QObject, Signal
 from app.storage import JsonStore
 
 APP_NAME = "TrueClock"
-APP_VERSION = "1.0.0"
+APP_VERSION = "1.1.0"
 ORGANIZATION = "FarhanDevCraft"
 APP_TAGLINE = "Precision time, beautifully organised."
 
@@ -63,6 +63,7 @@ DATA_DIR.mkdir(parents=True, exist_ok=True)
 
 SETTINGS_FILE = DATA_DIR / "settings.json"
 ALARMS_FILE = DATA_DIR / "alarms.json"
+TASKS_FILE = DATA_DIR / "tasks.json"
 LOG_FILE = DATA_DIR / "trueclock.log"
 for legacy_log_file in (DATA_DIR / "devclock.log", DATA_DIR / "chronos.log"):
     if legacy_log_file.is_file() and not LOG_FILE.exists():

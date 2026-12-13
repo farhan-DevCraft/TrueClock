@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import uuid
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from typing import Any
 
 WEEKDAY_LABELS = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
@@ -184,3 +184,50 @@ class Lap:
     @property
     def total_text(self) -> str:
         return format_duration(self.total_ms, show_centis=True)
+
+# -------------------------------------------------------------------------- task
+@dataclass
+class Task:
+    """A task item with lightweight planning metadata."""
+
+    title: str
+    completed: bool = False
+    category: str = "Personal"
+    priority: str = "Medium"
+    due_date: str = ""
+    identifier: str = field(default_factory=lambda: uuid.uuid4().hex[:12])
+    created_at: str = field(default_factory=lambda: datetime.now().isoformat(timespec="seconds"))
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "id": self.identifier,
+            "title": self.title,
+            "completed": self.completed,
+            "category": self.category,
+            "priority": self.priority,
+            "due_date": self.due_date,
+            "created_at": self.created_at,
+        }
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> "Task":
+        title = str(data.get("title", "")).strip()
+        due_date = str(data.get("due_date", ""))
+        if due_date:
+            # Reject malformed dates early rather than breaking task rendering.
+            date.fromisoformat(due_date)
+        priority = str(data.get("priority", "Medium"))
+        if priority not in {"Low", "Medium", "High"}:
+            priority = "Medium"
+        category = str(data.get("category", "Personal"))
+        if category not in {"Personal", "Study", "Work", "Health", "Other"}:
+            category = "Other"
+        return cls(
+            title=title,
+            completed=bool(data.get("completed", False)),
+            category=category,
+            priority=priority,
+            due_date=due_date,
+            identifier=str(data.get("id") or uuid.uuid4().hex[:12]),
+            created_at=str(data.get("created_at") or datetime.now().isoformat(timespec="seconds")),
+        )

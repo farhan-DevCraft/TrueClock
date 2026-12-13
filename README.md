@@ -544,3 +544,10 @@ Your support helps improve the project, increase its visibility, and encourage f
 ---
 
 **TrueClock – Your All-in-One Free Desktop Clock for Windows, Linux, and macOS.**
+## Tasks
+
+TrueClock includes a task dashboard with persistent JSON storage. Tasks support
+completion, categories, priorities, optional due dates, search, status filtering,
+editing, deletion, and clearing completed items. Task data is stored separately
+from preferences and alarms in `tasks.json` under the application's user data
+folder.

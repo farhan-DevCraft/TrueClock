@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from string import Template
 
 from PySide6.QtCore import QObject, Signal
-from PySide6.QtGui import QColor
+from PySide6.QtGui import QColor, QPalette
 from PySide6.QtWidgets import QApplication
 
 from app.config import Settings
@@ -209,14 +209,104 @@ QLineEdit, QSpinBox, QDoubleSpinBox, QTimeEdit, QComboBox {
 QLineEdit:focus, QSpinBox:focus, QTimeEdit:focus, QComboBox:focus { border-color: $accent; }
 QLineEdit::placeholder { color: $text_faint; }
 QComboBox::drop-down { border: none; width: 24px; }
-QComboBox QAbstractItemView {
+QComboBox QAbstractItemView,
+QAbstractItemView {
     background: $surface;
+    color: $text;
     border: 1px solid $border;
-    border-radius: 10px;
-    padding: 4px;
     selection-background-color: rgba($accent_rgb, 0.18);
     selection-color: $text;
     outline: none;
+}
+QComboBox QAbstractItemView {
+    border-radius: 10px;
+    padding: 4px;
+}
+QAbstractItemView::item {
+    color: $text;
+    background: transparent;
+    padding: 6px 8px;
+    min-height: 22px;
+}
+QAbstractItemView::item:hover,
+QAbstractItemView::item:selected {
+    color: $text;
+    background: rgba($accent_rgb, 0.18);
+}
+QAbstractItemView QScrollBar:vertical {
+    background: transparent;
+    width: 8px;
+}
+
+/* Calendar popup: Qt paints this as a separate native popup on some platforms. */
+QCalendarWidget,
+QCalendarWidget QWidget#qt_calendar_navigationbar,
+QCalendarWidget QWidget#qt_calendar_monthbutton,
+QCalendarWidget QWidget#qt_calendar_yearbutton {
+    background: $surface;
+    color: $text;
+}
+QCalendarWidget QWidget {
+    alternate-background-color: $surface_alt;
+    color: $text;
+}
+QCalendarWidget QToolButton {
+    background: $surface_alt;
+    color: $text;
+    border: 1px solid $border;
+    border-radius: 7px;
+    padding: 5px 8px;
+    margin: 2px;
+    font-weight: 600;
+}
+QCalendarWidget QToolButton:hover {
+    background: $elevated;
+    border-color: $border_strong;
+}
+QCalendarWidget QToolButton:pressed {
+    background: $border;
+}
+QCalendarWidget QSpinBox {
+    background: $surface_alt;
+    color: $text;
+    border: 1px solid $border;
+    border-radius: 6px;
+    padding: 3px 6px;
+    selection-background-color: $accent;
+}
+QCalendarWidget QTableView {
+    background: $surface;
+    alternate-background-color: $surface_alt;
+    color: $text;
+    border: 1px solid $border;
+    selection-background-color: $accent;
+    selection-color: #08101F;
+    gridline-color: $border;
+    outline: none;
+}
+QCalendarWidget QTableView::item {
+    padding: 4px;
+    border-radius: 5px;
+}
+QCalendarWidget QTableView::item:hover {
+    background: $elevated;
+    color: $text;
+}
+QCalendarWidget QHeaderView::section {
+    background: $surface_alt;
+    color: $text_muted;
+    border: none;
+    padding: 5px 2px;
+    font-weight: 600;
+}
+QCalendarWidget QAbstractItemView:enabled {
+    color: $text;
+    background: $surface;
+    selection-background-color: $accent;
+    selection-color: #08101F;
+}
+QCalendarWidget QAbstractItemView:disabled {
+    color: $text_faint;
 }
 QSpinBox::up-button, QSpinBox::down-button,
 QTimeEdit::up-button, QTimeEdit::down-button { width: 16px; background: transparent; border: none; }
@@ -267,6 +357,61 @@ QHeaderView::section {
     font-size: 11px;
 }
 QTableCornerButton::section { background: $surface_alt; border: none; }
+
+/* ---------- tasks dashboard ---------- */
+QFrame#taskCard {
+    background: $surface_alt;
+    border: 1px solid $border;
+    border-radius: 13px;
+}
+QFrame#taskCard:hover { border-color: $border_strong; background: $elevated; }
+QLabel#taskTitle { color: $text; font-size: 13px; font-weight: 600; }
+QLabel#taskTitleDone { color: $text_faint; font-size: 13px; text-decoration: line-through; }
+QLabel#taskMeta { color: $text_muted; font-size: 11px; }
+QLabel#taskStatValue { color: $text; font-size: 25px; font-weight: 700; }
+QLabel#taskToday {
+    color: $accent;
+    background: rgba($accent_rgb, 0.12);
+    border: 1px solid rgba($accent_rgb, 0.20);
+    border-radius: 10px;
+    padding: 6px 10px;
+    font-weight: 600;
+}
+QLabel#priorityHigh {
+    color: #FF8797; background: rgba(255, 107, 129, 0.13);
+    border: 1px solid rgba(255, 107, 129, 0.25); border-radius: 8px;
+    padding: 5px 8px; font-size: 11px; font-weight: 600;
+}
+QLabel#priorityMedium {
+    color: $accent; background: rgba($accent_rgb, 0.12);
+    border: 1px solid rgba($accent_rgb, 0.22); border-radius: 8px;
+    padding: 5px 8px; font-size: 11px; font-weight: 600;
+}
+QLabel#priorityLow {
+    color: $text_muted; background: $surface;
+    border: 1px solid $border; border-radius: 8px;
+    padding: 5px 8px; font-size: 11px; font-weight: 600;
+}
+QPushButton#taskCheck {
+    background: $surface; border: 1px solid $border_strong; border-radius: 12px;
+    color: #08101F; padding: 0; font-size: 13px; font-weight: 700;
+}
+QPushButton#taskCheck:hover { border-color: $accent; }
+QPushButton#taskCheck:checked { background: $accent; border-color: $accent; }
+QPushButton#taskAction {
+    background: transparent; border: 1px solid transparent; color: $text_muted;
+    padding: 5px 8px; font-size: 11px;
+}
+QPushButton#taskAction:hover { background: $surface; border-color: $border; color: $text; }
+QPushButton#taskDelete {
+    background: transparent; border: 1px solid transparent; color: $text_faint;
+    padding: 0; font-size: 18px; font-weight: 400;
+}
+QPushButton#taskDelete:hover { color: $danger; background: rgba(255, 107, 129, 0.10); border-color: $border; }
+QProgressBar#taskProgress {
+    background: $track; border: none; border-radius: 4px;
+}
+QProgressBar#taskProgress::chunk { background: $accent; border-radius: 4px; }
 
 /* ---------- misc ---------- */
 QToolTip {
@@ -345,6 +490,24 @@ class ThemeManager(QObject):
         """Regenerate and install the stylesheet, then notify the views."""
         if self._app is None:
             return
+        # A stylesheet alone does not reliably recolour native popup widgets
+        # (notably QCalendarWidget and QCompleter) on every desktop platform.
+        # Set the application palette as a fallback, then apply the detailed QSS.
+        palette = self._app.palette()
+        colours = self.palette
+        palette.setColor(QPalette.ColorRole.Window, QColor(colours.bg))
+        palette.setColor(QPalette.ColorRole.WindowText, QColor(colours.text))
+        palette.setColor(QPalette.ColorRole.Base, QColor(colours.surface))
+        palette.setColor(QPalette.ColorRole.AlternateBase, QColor(colours.surface_alt))
+        palette.setColor(QPalette.ColorRole.Text, QColor(colours.text))
+        palette.setColor(QPalette.ColorRole.Button, QColor(colours.surface_alt))
+        palette.setColor(QPalette.ColorRole.ButtonText, QColor(colours.text))
+        palette.setColor(QPalette.ColorRole.ToolTipBase, QColor(colours.elevated))
+        palette.setColor(QPalette.ColorRole.ToolTipText, QColor(colours.text))
+        palette.setColor(QPalette.ColorRole.Highlight, QColor(self.accent))
+        palette.setColor(QPalette.ColorRole.HighlightedText, QColor("#08101F"))
+        palette.setColor(QPalette.ColorRole.PlaceholderText, QColor(colours.text_faint))
+        self._app.setPalette(palette)
         self._app.setStyleSheet(self.stylesheet())
         self.theme_changed.emit()
 

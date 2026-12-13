@@ -1,0 +1,407 @@
+"""Modern task dashboard with editable cards and theme-aware styling."""
+
+from __future__ import annotations
+
+from datetime import date
+
+from PySide6.QtCore import QDate, Qt, Signal
+from PySide6.QtWidgets import (
+    QComboBox,
+    QDateEdit,
+    QDialog,
+    QDialogButtonBox,
+    QFrame,
+    QHBoxLayout,
+    QLabel,
+    QLineEdit,
+    QMessageBox,
+    QProgressBar,
+    QPushButton,
+    QScrollArea,
+    QVBoxLayout,
+    QWidget,
+)
+
+from app.models import Task
+from app.service.task_service import TaskService
+from app.theme import ThemeManager
+from app.ui.widgets import Card
+
+class TaskDueDateEdit(QDateEdit):
+    """Date editor whose optional-date sentinel does not open in year 2000."""
+
+    def showPopup(self) -> None:  # noqa: N802 - Qt API name
+        super().showPopup()
+        # When no due date is set, the editor stores its minimum date as a
+        # sentinel. Keep that value, but show the current month in the popup.
+        if self.date() == self.minimumDate():
+            today = QDate.currentDate()
+            self.calendarWidget().setCurrentPage(today.year(), today.month())
+
+
+
+class TaskEditorDialog(QDialog):
+    """Small editor for creating or updating one task."""
+
+    def __init__(self, theme: ThemeManager, task: Task | None = None, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self.setWindowTitle("Edit task" if task else "New task")
+        self.setMinimumWidth(420)
+        self._theme = theme
+
+        root = QVBoxLayout(self)
+        root.setContentsMargins(22, 22, 22, 18)
+        root.setSpacing(14)
+
+        heading = QLabel("Edit task" if task else "Create a task")
+        heading.setObjectName("h2")
+        root.addWidget(heading)
+
+        self.title_input = QLineEdit(task.title if task else "")
+        self.title_input.setPlaceholderText("What needs to get done?")
+        self.title_input.setClearButtonEnabled(True)
+        root.addWidget(self.title_input)
+
+        fields = QHBoxLayout()
+        fields.setSpacing(10)
+
+        self.category_input = QComboBox()
+        self.category_input.addItems(["Personal", "Study", "Work", "Health", "Other"])
+        self.priority_input = QComboBox()
+        self.priority_input.addItems(["Low", "Medium", "High"])
+        self.due_input = TaskDueDateEdit()
+        self.due_input.setCalendarPopup(True)
+        self.due_input.setDisplayFormat("dd MMM yyyy")
+        self.due_input.setSpecialValueText("No due date")
+        self.due_input.setMinimumDate(date(2000, 1, 1))
+        self.due_input.setDate(self.due_input.minimumDate())
+
+        if task:
+            self.category_input.setCurrentText(task.category)
+            self.priority_input.setCurrentText(task.priority)
+            if task.due_date:
+                parsed = date.fromisoformat(task.due_date)
+                from PySide6.QtCore import QDate
+                self.due_input.setDate(QDate(parsed.year, parsed.month, parsed.day))
+
+        fields.addWidget(self._field("Category", self.category_input), 1)
+        fields.addWidget(self._field("Priority", self.priority_input), 1)
+        root.addLayout(fields)
+        root.addWidget(self._field("Due date (optional)", self.due_input))
+
+        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Cancel | QDialogButtonBox.StandardButton.Save)
+        buttons.accepted.connect(self._accept_if_valid)
+        buttons.rejected.connect(self.reject)
+        save_button = buttons.button(QDialogButtonBox.StandardButton.Save)
+        save_button.setObjectName("primary")
+        root.addWidget(buttons)
+        self.title_input.setFocus()
+
+    @staticmethod
+    def _field(label: str, control: QWidget) -> QWidget:
+        wrapper = QWidget()
+        layout = QVBoxLayout(wrapper)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(5)
+        caption = QLabel(label)
+        caption.setObjectName("muted")
+        layout.addWidget(caption)
+        layout.addWidget(control)
+        return wrapper
+
+    def _accept_if_valid(self) -> None:
+        if not self.title_input.text().strip():
+            self.title_input.setFocus()
+            self.title_input.setToolTip("Please enter a task title.")
+            return
+        self.accept()
+
+    def values(self) -> tuple[str, str, str, str]:
+        due = "" if self.due_input.date() == self.due_input.minimumDate() else self.due_input.date().toString("yyyy-MM-dd")
+        return (
+            self.title_input.text().strip(),
+            self.category_input.currentText(),
+            self.priority_input.currentText(),
+            due,
+        )
+
+
+class TaskCard(QFrame):
+    """A single task row. The card only emits intent; the service owns data."""
+
+    toggled = Signal(str, bool)
+    edit_requested = Signal(str)
+    delete_requested = Signal(str)
+
+    def __init__(self, task: Task, theme: ThemeManager, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self.task = task
+        self._theme = theme
+        self.setObjectName("taskCard")
+        self.setProperty("completed", task.completed)
+
+        row = QHBoxLayout(self)
+        row.setContentsMargins(16, 13, 14, 13)
+        row.setSpacing(12)
+
+        self.check_button = QPushButton("✓" if task.completed else "")
+        self.check_button.setObjectName("taskCheck")
+        self.check_button.setCheckable(True)
+        self.check_button.setChecked(task.completed)
+        self.check_button.setFixedSize(24, 24)
+        self.check_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.check_button.setToolTip("Mark as completed" if not task.completed else "Mark as active")
+        self.check_button.clicked.connect(self._on_check)
+        row.addWidget(self.check_button, 0, Qt.AlignmentFlag.AlignVCenter)
+
+        text_column = QVBoxLayout()
+        text_column.setSpacing(4)
+        self.title_label = QLabel(task.title)
+        self.title_label = QLabel(task.title)
+
+        self.title_label.setAlignment(
+            Qt.AlignmentFlag.AlignRight |
+            Qt.AlignmentFlag.AlignVCenter
+        )
+
+        self.title_label.setStyleSheet("""
+            font-size: 18px;
+            font-weight: 600;
+        """)
+        self.title_label.setObjectName("taskTitleDone" if task.completed else "taskTitle")
+        self.title_label.setWordWrap(True)
+        text_column.addWidget(self.title_label)
+
+        meta = QHBoxLayout()
+        meta.setSpacing(8)
+        category = QLabel(task.category)
+        category.setObjectName("taskMeta")
+        meta.addWidget(category)
+        if task.due_date:
+            due = QLabel(f"Due {date.fromisoformat(task.due_date).strftime('%d %b')}")
+            due.setObjectName("taskMeta")
+            meta.addWidget(due)
+        meta.addStretch(1)
+        text_column.addLayout(meta)
+        row.addLayout(text_column, 1)
+
+        priority = QLabel(task.priority)
+        priority.setObjectName(f"priority{task.priority}")
+        priority.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        priority.setMinimumWidth(68)
+        row.addWidget(priority, 0, Qt.AlignmentFlag.AlignVCenter)
+
+        self.edit_button = QPushButton("Edit")
+        self.edit_button.setObjectName("taskAction")
+        self.edit_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.edit_button.clicked.connect(lambda: self.edit_requested.emit(task.identifier))
+        row.addWidget(self.edit_button)
+
+        self.delete_button = QPushButton("×")
+        self.delete_button.setObjectName("taskDelete")
+        self.delete_button.setFixedSize(30, 30)
+        self.delete_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.delete_button.setToolTip("Delete task")
+        self.delete_button.clicked.connect(lambda: self.delete_requested.emit(task.identifier))
+        row.addWidget(self.delete_button)
+
+    def _on_check(self, checked: bool) -> None:
+        self.check_button.setText("✓" if checked else "")
+        self.check_button.setToolTip("Mark as active" if checked else "Mark as completed")
+        self.toggled.emit(self.task.identifier, checked)
+
+
+class TasksView(QWidget):
+    """Dashboard view for task creation, progress, filtering and maintenance."""
+
+    def __init__(self, service: TaskService, theme: ThemeManager, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self._service = service
+        self._theme = theme
+        self._filter = "All"
+        self._build_ui()
+        self._service.changed.connect(self.refresh)
+        self._theme.theme_changed.connect(self._refresh_theme)
+        self.refresh()
+
+    def _build_ui(self) -> None:
+        root = QVBoxLayout(self)
+        root.setContentsMargins(0, 0, 0, 0)
+        root.setSpacing(15)
+
+        header = QHBoxLayout()
+        title_column = QVBoxLayout()
+        title_column.setSpacing(3)
+        title = QLabel("My Tasks")
+        title.setObjectName("h1")
+        subtitle = QLabel("Stay focused. Get things done.")
+        subtitle.setObjectName("muted")
+        title_column.addWidget(title)
+        title_column.addWidget(subtitle)
+        header.addLayout(title_column)
+        header.addStretch(1)
+        self.today_label = QLabel(date.today().strftime("%a, %d %b"))
+        self.today_label.setObjectName("taskToday")
+        header.addWidget(self.today_label, 0, Qt.AlignmentFlag.AlignTop)
+        root.addLayout(header)
+
+        stats = QHBoxLayout()
+        stats.setSpacing(12)
+        self.total_card, self.total_value = self._stat_card("Total tasks")
+        self.done_card, self.done_value = self._stat_card("Completed")
+        stats.addWidget(self.total_card, 1)
+        stats.addWidget(self.done_card, 1)
+        root.addLayout(stats)
+
+        progress_card = Card(padding=14, spacing=8)
+        progress_header = QHBoxLayout()
+        progress_title = QLabel("Today's progress")
+        progress_title.setObjectName("h3")
+        self.progress_percent = QLabel("0%")
+        self.progress_percent.setObjectName("accent")
+        progress_header.addWidget(progress_title)
+        progress_header.addStretch(1)
+        progress_header.addWidget(self.progress_percent)
+        progress_card.body().addLayout(progress_header)
+        self.progress_bar = QProgressBar()
+        self.progress_bar.setObjectName("taskProgress")
+        self.progress_bar.setRange(0, 100)
+        self.progress_bar.setValue(0)
+        self.progress_bar.setTextVisible(False)
+        self.progress_bar.setFixedHeight(9)
+        progress_card.add(self.progress_bar)
+        root.addWidget(progress_card)
+
+        section = QHBoxLayout()
+        section_title = QLabel("Your tasks")
+        section_title.setObjectName("h3")
+        self.remaining_label = QLabel("0 remaining")
+        self.remaining_label.setObjectName("muted")
+        section.addWidget(section_title)
+        section.addStretch(1)
+        section.addWidget(self.remaining_label)
+        root.addLayout(section)
+
+        controls = QHBoxLayout()
+        self.filter_combo = QComboBox()
+        self.filter_combo.addItems(["All", "Active", "Completed"])
+        self.filter_combo.currentTextChanged.connect(self._set_filter)
+        self.search_input = QLineEdit()
+        self.search_input.setPlaceholderText("Search tasks...")
+        self.search_input.setClearButtonEnabled(True)
+        self.search_input.textChanged.connect(self.refresh)
+        controls.addWidget(self.filter_combo)
+        controls.addWidget(self.search_input, 1)
+        root.addLayout(controls)
+
+        self.scroll = QScrollArea()
+        self.scroll.setWidgetResizable(True)
+        self.scroll.setFrameShape(QFrame.Shape.NoFrame)
+        self.scroll_content = QWidget()
+        self.task_layout = QVBoxLayout(self.scroll_content)
+        self.task_layout.setContentsMargins(1, 1, 5, 1)
+        self.task_layout.setSpacing(9)
+        self.task_layout.addStretch(1)
+        self.scroll.setWidget(self.scroll_content)
+        root.addWidget(self.scroll, 1)
+
+        footer = QHBoxLayout()
+        self.clear_completed_button = QPushButton("Clear completed")
+        self.clear_completed_button.setObjectName("ghost")
+        self.clear_completed_button.clicked.connect(self._clear_completed)
+        footer.addWidget(self.clear_completed_button)
+        footer.addStretch(1)
+        self.add_button = QPushButton("＋  Add new task")
+        self.add_button.setObjectName("primary")
+        self.add_button.setMinimumHeight(42)
+        self.add_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.add_button.clicked.connect(self._add_task)
+        footer.addWidget(self.add_button)
+        root.addLayout(footer)
+
+    def _stat_card(self, caption: str) -> tuple[Card, QLabel]:
+        card = Card(padding=14, spacing=4)
+        value = QLabel("0")
+        value.setObjectName("taskStatValue")
+        value.setAlignment(Qt.AlignmentFlag.AlignRight)
+        label = QLabel(caption)
+        label.setObjectName("muted")
+        label.setAlignment(Qt.AlignmentFlag.AlignRight)
+        card.add(value)
+        card.add(label)
+        return card, value
+
+    def _set_filter(self, value: str) -> None:
+        self._filter = value
+        self.refresh()
+
+    def _clear_layout(self) -> None:
+        while self.task_layout.count() > 1:
+            item = self.task_layout.takeAt(0)
+            widget = item.widget()
+            if widget is not None:
+                widget.deleteLater()
+
+    def refresh(self) -> None:
+        tasks = self._service.all()
+        total = len(tasks)
+        completed = sum(task.completed for task in tasks)
+        remaining = total - completed
+        percent = round(completed / total * 100) if total else 0
+
+        self.total_value.setText(f"{total:02d}")
+        self.done_value.setText(f"{completed:02d}")
+        self.remaining_label.setText(f"{remaining} remaining")
+        self.progress_percent.setText(f"{percent}%")
+        self.progress_bar.setValue(percent)
+        self.clear_completed_button.setEnabled(completed > 0)
+
+        self._clear_layout()
+        query = self.search_input.text().strip().casefold()
+        visible = [
+            task for task in tasks
+            if (self._filter == "All" or (self._filter == "Active" and not task.completed) or (self._filter == "Completed" and task.completed))
+            and (not query or query in task.title.casefold() or query in task.category.casefold())
+        ]
+        visible.sort(key=lambda task: (task.completed, {"High": 0, "Medium": 1, "Low": 2}.get(task.priority, 1), task.due_date or "9999-12-31"))
+
+        if not visible:
+            empty = QLabel("No tasks yet. Add one to get started." if not tasks else "No tasks match your search.")
+            empty.setObjectName("muted")
+            empty.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            empty.setMinimumHeight(110)
+            self.task_layout.insertWidget(0, empty)
+            return
+
+        for task in visible:
+            card = TaskCard(task, self._theme)
+            card.toggled.connect(self._service.toggle)
+            card.edit_requested.connect(self._edit_task)
+            card.delete_requested.connect(self._delete_task)
+            self.task_layout.insertWidget(self.task_layout.count() - 1, card)
+
+    def _add_task(self) -> None:
+        dialog = TaskEditorDialog(self._theme, parent=self)
+        if dialog.exec() == QDialog.DialogCode.Accepted:
+            self._service.add(*dialog.values())
+
+    def _edit_task(self, identifier: str) -> None:
+        task = next((item for item in self._service.all() if item.identifier == identifier), None)
+        if task is None:
+            return
+        dialog = TaskEditorDialog(self._theme, task, self)
+        if dialog.exec() == QDialog.DialogCode.Accepted:
+            self._service.update(identifier, *dialog.values())
+
+    def _delete_task(self, identifier: str) -> None:
+        answer = QMessageBox.question(self, "Delete task", "Delete this task permanently?")
+        if answer == QMessageBox.StandardButton.Yes:
+            self._service.remove(identifier)
+
+    def _clear_completed(self) -> None:
+        answer = QMessageBox.question(self, "Clear completed", "Remove all completed tasks?")
+        if answer == QMessageBox.StandardButton.Yes:
+            self._service.clear_completed()
+
+    def _refresh_theme(self) -> None:
+        self.refresh()

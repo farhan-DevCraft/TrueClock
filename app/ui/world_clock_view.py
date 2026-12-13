@@ -124,6 +124,10 @@ class WorldClockView(QWidget):
         completer = QCompleter(world_clock.available_zones(), self)
         completer.setFilterMode(Qt.MatchFlag.MatchContains)
         completer.setCaseSensitivity(Qt.CaseSensitivity.CaseInsensitive)
+        # QCompleter creates a separate popup view; name it explicitly so the
+        # application-wide QAbstractItemView rules style it consistently.
+        completer.popup().setObjectName("zoneCompleterPopup")
+        completer.popup().setAlternatingRowColors(False)
         self._zone_picker.setCompleter(completer)
         self._zone_picker.setCurrentText("Europe/Paris")
         add_row.addWidget(self._zone_picker, 1)

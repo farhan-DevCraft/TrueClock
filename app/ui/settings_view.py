@@ -1,7 +1,7 @@
 """Preferences page. Every control writes straight into :class:`Settings`."""
 
 from __future__ import annotations
-
+from app.service.autostart_service import AutostartService
 from PySide6.QtCore import QUrl, Qt
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (
@@ -75,8 +75,8 @@ class SettingsView(QWidget):
         column.addWidget(self._build_clock())
         column.addWidget(self._build_alerts())
         column.addWidget(self._build_calendar())
+        column.addWidget(self._build_startup())
         column.addWidget(self._build_data())
-        column.addStretch(1)
 
         settings.changed.connect(self._on_setting_changed)
         self.refresh()
@@ -190,6 +190,38 @@ class SettingsView(QWidget):
         card.body().addLayout(row)
         return card
 
+        
+    def _build_startup(self) -> Card:
+        card = self._section(
+            "Startup",
+            "Automatically launch TrueClock when you sign in."
+        )
+
+        row = QHBoxLayout()
+        row.setSpacing(12)
+
+        row.addWidget(
+            self._muted("Launch at startup")
+        )
+
+        row.addStretch(1)
+
+        self._autostart_switch = ToggleSwitch(self._theme)
+
+        self._autostart_switch.set_checked_silently(
+            AutostartService.is_enabled()
+        )
+
+        self._autostart_switch.toggled.connect(
+            self._on_autostart_toggled
+        )
+
+        row.addWidget(self._autostart_switch)
+        card.body().addLayout(row)
+
+        return card
+
+
     def _build_data(self) -> Card:
         card = self._section("Data", "Settings, alarms and world clocks are stored on this machine only.")
 
@@ -260,6 +292,22 @@ class SettingsView(QWidget):
     def _on_week_changed(self, _index: int) -> None:
         if not self._loading:
             self._settings.set("first_day_of_week", self._week_combo.currentData())
+    
+    def _on_autostart_toggled(self, enabled: bool) -> None:
+        try:
+            AutostartService.set_enabled(enabled)
+
+        except Exception as error:
+            QMessageBox.warning(
+                self,
+                "Startup Error",
+                f"Could not update startup settings:\n{error}"
+            )
+
+            self._autostart_switch.set_checked_silently(
+                AutostartService.is_enabled()
+            )
+
 
     def _on_setting_changed(self, _key: str, _value: object) -> None:
         self.refresh()

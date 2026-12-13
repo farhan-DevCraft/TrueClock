@@ -26,12 +26,14 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from app.config import APP_NAME, APP_TAGLINE, APP_VERSION, Settings
+from app.config import APP_NAME, APP_TAGLINE, APP_VERSION, TASKS_FILE, Settings
 from app.models import format_clock
+from app.storage import JsonStore
 from app.service.alarm_service import AlarmService
 from app.service.clock_service import ClockService
 from app.service.stopwatch_service import StopwatchService
 from app.service.timer_service import TimerService
+from app.service.task_service import TaskService
 from app.theme import ThemeManager
 from app.ui.alarm_popup import AlarmPopup
 from app.ui.alarms_view import AlarmsView
@@ -39,6 +41,7 @@ from app.ui.clock_view import ClockView
 from app.ui.settings_view import SettingsView
 from app.ui.stopwatch_view import StopwatchView
 from app.ui.timer_view import TimerView
+from app.ui.tasks_view import TasksView
 from app.ui.world_clock_view import WorldClockView
 
 PAGES = (
@@ -46,6 +49,7 @@ PAGES = (
     ("Timer", "timer"),
     ("Stopwatch", "stopwatch"),
     ("Alarms", "alarms"),
+    ("Tasks", "tasks"),
     ("World clock", "world"),
     ("Settings", "settings"),
 )
@@ -62,6 +66,7 @@ class MainWindow(QMainWindow):
 
         # --- services ---------------------------------------------------------
         self._alarms = AlarmService(settings.store_for_alarms(), self)
+        self._tasks = TaskService(JsonStore(TASKS_FILE, defaults={"tasks": []}), self)
         self._timer = TimerService(self)
         self._stopwatch = StopwatchService(self)
         self._clock = ClockService(self._alarms, self)
@@ -115,6 +120,7 @@ class MainWindow(QMainWindow):
         self._timer_view = TimerView(self._timer, self._settings, self._theme)
         self._stopwatch_view = StopwatchView(self._stopwatch, self._settings, self._theme)
         self._alarms_view = AlarmsView(self._alarms, self._settings, self._theme)
+        self._tasks_view = TasksView(self._tasks, self._theme)
         self._world_view = WorldClockView(self._settings, self._theme)
         self._settings_view = SettingsView(self._settings, self._theme)
 
@@ -123,6 +129,7 @@ class MainWindow(QMainWindow):
             self._timer_view,
             self._stopwatch_view,
             self._alarms_view,
+            self._tasks_view,
             self._world_view,
             self._settings_view,
         ):
