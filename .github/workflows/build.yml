@@ -1,30 +1,87 @@
+
 name: Build TrueClock
 
 on:
   push:
     tags:
       - "v*"
+
   workflow_dispatch:
+    inputs:
+      tag_name:
+        description: "Release Tag"
+        required: true
+        default: "v1.1.0"
+        type: string
+
+      release_title:
+        description: "Release Title"
+        required: true
+        default: "TrueClock 1.1.0 – Tasks & Productivity Update"
+        type: string
+
+      release_body:
+        description: "Release Description (Markdown)"
+        required: true
+        default: |
+          # TrueClock 1.1.0 – Tasks & Productivity Update
+
+          We're excited to introduce TrueClock 1.1.0!
+
+          This release expands TrueClock with task management and productivity improvements.
+
+          ## ✨ What's New
+          - Task management and task completion.
+          - Dedicated Tasks page.
+          - Improved application settings.
+          - Dark theme refinements.
+          - UI and usability improvements.
+
+          ## 💻 Platforms
+          - Windows 10 / 11 / LTSC
+          - Linux (x64)
+
+          ## 🛠️ Built With
+          - Python
+          - PySide6
+          - Qt
+          - PyInstaller
+
+          ## 📄 License
+          MIT License
+
+          Thank you for supporting TrueClock!
+        type: string
 
 permissions:
   contents: write
 
 jobs:
+
+  # ==========================================
+  # BUILD WINDOWS / LINUX / MACOS
+  # ==========================================
+
   build:
+    name: Build (${{ matrix.platform }})
+
     strategy:
       fail-fast: false
       matrix:
         include:
           - os: windows-latest
             platform: windows
+
           - os: ubuntu-22.04
             platform: linux
+
           - os: macos-latest
             platform: macos
 
     runs-on: ${{ matrix.os }}
 
     steps:
+
       - name: Checkout
         uses: actions/checkout@v4
 
@@ -39,32 +96,168 @@ jobs:
           pip install -r requirements.txt
           pip install pyinstaller pillow
 
+      # ======================================
+      # WINDOWS BUILD
+      # ======================================
+
       - name: Build Windows executable
         if: matrix.platform == 'windows'
         run: |
           pyinstaller --noconfirm --clean --onefile --windowed --name TrueClock --icon trueclock.ico --add-data "trueclock.ico;." --add-data "audio;audio" main.py
 
+      # ======================================
+      # LINUX BUILD
+      # ======================================
+
       - name: Build Linux executable
         if: matrix.platform == 'linux'
         run: |
           python -c "from PIL import Image; ico = Image.open('trueclock.ico'); sizes = getattr(ico, 'ico', ico).sizes() if hasattr(getattr(ico, 'ico', ico), 'sizes') else []; best = max(sizes, key=lambda s: s[0]*s[1]) if sizes else ico.size; img = ico.getimage(best) if hasattr(ico, 'getimage') else ico; img.convert('RGBA').save('trueclock.png')"
+
           pyinstaller --noconfirm --clean --onefile --windowed --name TrueClock --icon trueclock.png --add-data "trueclock.png:." --add-data "trueclock.ico:." --add-data "audio:audio" main.py
+
+      # ======================================
+      # MACOS BUILD
+      # ======================================
 
       - name: Build macOS application
         if: matrix.platform == 'macos'
         run: |
           mkdir -p TrueClock.iconset
+
           python -c "from PIL import Image; im = Image.open('trueclock.ico').convert('RGBA'); [im.resize((s, s), Image.Resampling.LANCZOS).save(f'TrueClock.iconset/icon_{s}x{s}.png') for s in (16, 32, 128, 256, 512)]"
+
           cp TrueClock.iconset/icon_16x16.png TrueClock.iconset/icon_16x16@2x.png
           cp TrueClock.iconset/icon_32x32.png TrueClock.iconset/icon_32x32@2x.png
           cp TrueClock.iconset/icon_128x128.png TrueClock.iconset/icon_128x128@2x.png
           cp TrueClock.iconset/icon_256x256.png TrueClock.iconset/icon_256x256@2x.png
           cp TrueClock.iconset/icon_512x512.png TrueClock.iconset/icon_512x512@2x.png
+
           iconutil -c icns TrueClock.iconset
+
           pyinstaller --noconfirm --clean --onefile --windowed --name TrueClock --icon TrueClock.icns --add-data "trueclock.ico:." --add-data "audio:audio" main.py
 
-      - name: Upload build
+      # ======================================
+      # CREATE VERSIONED ZIP PACKAGES
+      # ======================================
+
+      - name: Package Windows
+        if: matrix.platform == 'windows'
+        shell: pwsh
+        env:
+          RELEASE_TAG: ${{ inputs.tag_name || github.ref_name }}
+        run: |
+          $version = $env:RELEASE_TAG -replace '^v', ''
+          $zip = "TrueClock-$version-Windows-x64.zip"
+
+          Compress-Archive `
+            -LiteralPath "dist/TrueClock.exe" `
+            -DestinationPath $zip `
+            -CompressionLevel Optimal
+
+      - name: Package Linux
+        if: matrix.platform == 'linux'
+        env:
+          RELEASE_TAG: ${{ inputs.tag_name || github.ref_name }}
+        run: |
+          VERSION="${RELEASE_TAG#v}"
+          zip -j "TrueClock-${VERSION}-Linux-x64.zip" dist/TrueClock
+
+      - name: Package macOS
+        if: matrix.platform == 'macos'
+        env:
+          RELEASE_TAG: ${{ inputs.tag_name || github.ref_name }}
+        run: |
+          VERSION="${RELEASE_TAG#v}"
+          zip -j "TrueClock-${VERSION}-macOS-x64.zip" dist/TrueClock
+
+      # ======================================
+      # UPLOAD ZIP TO GITHUB ACTIONS
+      # ======================================
+
+      - name: Upload ZIP artifact
         uses: actions/upload-artifact@v4
         with:
           name: TrueClock-${{ matrix.platform }}
-          path: dist/
+          path: TrueClock-*.zip
+          if-no-files-found: error
+          retention-days: 1
+
+  # ==========================================
+  # CREATE GITHUB RELEASE
+  # ==========================================
+
+  release:
+    name: Publish GitHub Release
+    needs: build
+    runs-on: ubuntu-22.04
+
+    steps:
+
+      # Download ZIP packages from all three jobs
+      - name: Download all ZIP packages
+        uses: actions/download-artifact@v4
+        with:
+          pattern: TrueClock-*
+          path: release-assets
+          merge-multiple: true
+
+      # Prepare Markdown description
+      - name: Prepare release description
+        env:
+          RELEASE_BODY: ${{ inputs.release_body }}
+        run: |
+          if [ -n "$RELEASE_BODY" ]; then
+            printf '%s\n' "$RELEASE_BODY" > RELEASE_NOTES.md
+          else
+            cat > RELEASE_NOTES.md <<'EOF'
+          # TrueClock 1.1.0 – Tasks & Productivity Update
+
+          We're excited to introduce TrueClock 1.1.0!
+
+          This release expands TrueClock with task management and productivity improvements.
+
+          ## ✨ What's New
+          - Task management and task completion.
+          - Dedicated Tasks page.
+          - Improved application settings.
+          - Dark theme refinements.
+          - UI and usability improvements.
+
+          ## 💻 Platforms
+          - Windows 10 / 11 / LTSC
+          - Linux (x64)
+
+          ## 🛠️ Built With
+          - Python
+          - PySide6
+          - Qt
+          - PyInstaller
+
+          ## 📄 License
+          MIT License
+
+          Thank you for supporting TrueClock!
+          EOF
+          fi
+
+      # Publish release
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.tag_name || github.ref_name }}
+          target_commitish: ${{ github.sha }}
+
+          name: ${{ inputs.release_title || 'TrueClock 1.1.0 – Tasks & Productivity Update' }}
+
+          body_path: RELEASE_NOTES.md
+
+          files: |
+            release-assets/*.zip
+
+          draft: false
+          prerelease: false
+          make_latest: true
+
+          token: ${{ secrets.GITHUB_TOKEN }}
+
