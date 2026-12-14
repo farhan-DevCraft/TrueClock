@@ -70,14 +70,19 @@ class ClockView(QWidget):
         root.addLayout(columns, 1)
 
         self._calendar.date_selected.connect(self._on_date_selected)
+        self._last_date = datetime.now().date()
 
     # ------------------------------------------------------------------ external
     def set_time(self, moment: datetime) -> None:
         self._analog.set_time(moment)
         self._digital.set_time(moment)
 
-        if moment.second == 0:
+        # Compare the actual date, not a particular second. This also catches
+        # midnight after a delayed UI tick or a long-running/suspended session.
+        if moment.date() != self._last_date:
+            self._last_date = moment.date()
             self._header.set_subtitle(format_long_date(moment))
+            self._calendar.go_to_today()
 
     # ------------------------------------------------------------------- signals
     def _on_date_selected(self, day) -> None:

@@ -26,7 +26,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from app.config import APP_NAME, APP_TAGLINE, APP_VERSION, TASKS_FILE, Settings
+from app.config import APP_NAME, APP_TAGLINE, APP_VERSION, Settings
 from app.models import format_clock
 from app.storage import JsonStore
 from app.service.alarm_service import AlarmService
@@ -66,7 +66,7 @@ class MainWindow(QMainWindow):
 
         # --- services ---------------------------------------------------------
         self._alarms = AlarmService(settings.store_for_alarms(), self)
-        self._tasks = TaskService(JsonStore(TASKS_FILE, defaults={"tasks": []}), self)
+        self._tasks = TaskService(JsonStore(settings.data_directory / "tasks.json", defaults={"tasks": []}), settings, self)
         self._timer = TimerService(self)
         self._stopwatch = StopwatchService(self)
         self._clock = ClockService(self._alarms, self)

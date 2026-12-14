@@ -18,7 +18,7 @@ from PySide6.QtCore import QObject, Signal
 from app.storage import JsonStore
 
 APP_NAME = "TrueClock"
-APP_VERSION = "1.1.0"
+APP_VERSION = "1.2.0"
 ORGANIZATION = "FarhanDevCraft"
 APP_TAGLINE = "Precision time, beautifully organised."
 
@@ -79,6 +79,9 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     "blink_colon": False,
     "animations": True,
     "snooze_minutes": 5,
+    "task_confirmed_seconds": 60,
+    "daily_task_confirmed_seconds": 5,
+    "daily_task_reset_time": "06:00",
     "alarm_sound": True,
     "timer_sound_id": "",
     "timer_sound_path": "",
@@ -133,7 +136,12 @@ class Settings(QObject):
             self.changed.emit(key, value)
 
     def reset(self) -> None:
+        # The selected data location is deliberately preserved: resetting visual
+        # preferences must never make the user's external task/alarm files vanish.
+        storage_directory = self._data.get("storage_directory", "")
         self._data = default_settings()
+        if storage_directory:
+            self._data["storage_directory"] = storage_directory
         self._store.save(self._data)
         for key, value in self._data.items():
             self.changed.emit(key, value)
@@ -145,7 +153,20 @@ class Settings(QObject):
 
     @property
     def data_directory(self) -> Path:
-        return DATA_DIR
+        """User-selected data folder; settings remain in the stable config folder."""
+        configured = str(self.get("storage_directory", "") or "").strip()
+        directory = Path(configured).expanduser() if configured else DATA_DIR
+        if configured and not directory.is_dir():
+            # Do not recreate an absent removable-drive mount point on the root
+            # filesystem; that would make writes appear successful but stay local.
+            raise FileNotFoundError(
+                f"The configured TrueClock storage folder is unavailable: {directory}"
+            )
+        if not configured:
+            directory.mkdir(parents=True, exist_ok=True)
+        if not os.access(directory, os.R_OK | os.W_OK):
+            raise PermissionError(f"TrueClock cannot access its storage folder: {directory}")
+        return directory
 
     def store_for_alarms(self) -> JsonStore:
-        return JsonStore(ALARMS_FILE, defaults={"alarms": []})
+        return JsonStore(self.data_directory / "alarms.json", defaults={"alarms": []})

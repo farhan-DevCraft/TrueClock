@@ -4,9 +4,10 @@ from __future__ import annotations
 
 from datetime import date
 
-from PySide6.QtCore import QDate, Qt, Signal
+from PySide6.QtCore import QDate, QTime, Qt, Signal
 from PySide6.QtWidgets import (
     QComboBox,
+    QCheckBox,
     QDateEdit,
     QDialog,
     QDialogButtonBox,
@@ -19,6 +20,8 @@ from PySide6.QtWidgets import (
     QPushButton,
     QScrollArea,
     QVBoxLayout,
+    QTimeEdit,
+    QTabWidget,
     QWidget,
 )
 
@@ -43,7 +46,7 @@ class TaskDueDateEdit(QDateEdit):
 class TaskEditorDialog(QDialog):
     """Small editor for creating or updating one task."""
 
-    def __init__(self, theme: ThemeManager, task: Task | None = None, parent: QWidget | None = None) -> None:
+    def __init__(self, theme: ThemeManager, task: Task | None = None, parent: QWidget | None = None, default_reset_time: str = "06:00") -> None:
         super().__init__(parent)
         self.setWindowTitle("Edit task" if task else "New task")
         self.setMinimumWidth(420)
@@ -89,6 +92,21 @@ class TaskEditorDialog(QDialog):
         root.addLayout(fields)
         root.addWidget(self._field("Due date (optional)", self.due_input))
 
+        self.daily_input = QCheckBox("Repeat this task every day")
+        self.daily_input.setChecked(bool(task.is_daily) if task else False)
+        root.addWidget(self.daily_input)
+        self.reset_time_input = QTimeEdit()
+        self.reset_time_input.setDisplayFormat("HH:mm")
+        reset_text = task.reset_time if task else default_reset_time
+        try:
+            hour, minute = (int(part) for part in reset_text.split(":"))
+            self.reset_time_input.setTime(QTime(hour, minute))
+        except (ValueError, TypeError):
+            self.reset_time_input.setTime(QTime(6, 0))
+        self.reset_time_input.setEnabled(self.daily_input.isChecked())
+        self.daily_input.toggled.connect(self.reset_time_input.setEnabled)
+        root.addWidget(self._field("Daily reset time", self.reset_time_input))
+
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Cancel | QDialogButtonBox.StandardButton.Save)
         buttons.accepted.connect(self._accept_if_valid)
         buttons.rejected.connect(self.reject)
@@ -116,13 +134,15 @@ class TaskEditorDialog(QDialog):
             return
         self.accept()
 
-    def values(self) -> tuple[str, str, str, str]:
+    def values(self) -> tuple[str, str, str, str, bool, str]:
         due = "" if self.due_input.date() == self.due_input.minimumDate() else self.due_input.date().toString("yyyy-MM-dd")
         return (
             self.title_input.text().strip(),
             self.category_input.currentText(),
             self.priority_input.currentText(),
             due,
+            self.daily_input.isChecked(),
+            self.reset_time_input.time().toString("HH:mm"),
         )
 
 
@@ -177,6 +197,10 @@ class TaskCard(QFrame):
         category = QLabel(task.category)
         category.setObjectName("taskMeta")
         meta.addWidget(category)
+        if task.is_daily:
+            daily_badge = QLabel(f"Daily · reset {task.reset_time}")
+            daily_badge.setObjectName("taskMeta")
+            meta.addWidget(daily_badge)
         if task.due_date:
             due = QLabel(f"Due {date.fromisoformat(task.due_date).strftime('%d %b')}")
             due.setObjectName("taskMeta")
@@ -283,30 +307,46 @@ class TasksView(QWidget):
         root.addLayout(section)
 
         controls = QHBoxLayout()
-        self.filter_combo = QComboBox()
-        self.filter_combo.addItems(["All", "Active", "Completed"])
-        self.filter_combo.currentTextChanged.connect(self._set_filter)
         self.search_input = QLineEdit()
         self.search_input.setPlaceholderText("Search tasks...")
         self.search_input.setClearButtonEnabled(True)
         self.search_input.textChanged.connect(self.refresh)
-        controls.addWidget(self.filter_combo)
+        controls.addWidget(QLabel("Find"))
         controls.addWidget(self.search_input, 1)
         root.addLayout(controls)
 
-        self.scroll = QScrollArea()
-        self.scroll.setWidgetResizable(True)
-        self.scroll.setFrameShape(QFrame.Shape.NoFrame)
-        self.scroll_content = QWidget()
-        self.task_layout = QVBoxLayout(self.scroll_content)
-        self.task_layout.setContentsMargins(1, 1, 5, 1)
-        self.task_layout.setSpacing(9)
-        self.task_layout.addStretch(1)
-        self.scroll.setWidget(self.scroll_content)
-        root.addWidget(self.scroll, 1)
+        # Separate, always-visible destinations make the task lifecycle clear.
+        # In particular, completed tasks are not merely hidden by a filter.
+        self.task_tabs = QTabWidget()
+        self._tab_layouts = {}
+        self._tab_scrolls = {}
+        for key, label in (
+            ("active", "Active"),
+            ("confirmed", "Confirmed"),
+            ("waiting", "Daily waiting"),
+            ("all", "All tasks"),
+        ):
+            page = QWidget()
+            page_layout = QVBoxLayout(page)
+            page_layout.setContentsMargins(4, 6, 4, 4)
+            page_layout.setSpacing(8)
+            scroll = QScrollArea()
+            scroll.setWidgetResizable(True)
+            scroll.setFrameShape(QFrame.Shape.NoFrame)
+            content = QWidget()
+            task_layout = QVBoxLayout(content)
+            task_layout.setContentsMargins(1, 1, 5, 1)
+            task_layout.setSpacing(9)
+            task_layout.addStretch(1)
+            scroll.setWidget(content)
+            page_layout.addWidget(scroll)
+            self.task_tabs.addTab(page, label)
+            self._tab_layouts[key] = task_layout
+            self._tab_scrolls[key] = scroll
+        root.addWidget(self.task_tabs, 1)
 
         footer = QHBoxLayout()
-        self.clear_completed_button = QPushButton("Clear completed")
+        self.clear_completed_button = QPushButton("Clear confirmed")
         self.clear_completed_button.setObjectName("ghost")
         self.clear_completed_button.clicked.connect(self._clear_completed)
         footer.addWidget(self.clear_completed_button)
@@ -331,57 +371,72 @@ class TasksView(QWidget):
         card.add(label)
         return card, value
 
-    def _set_filter(self, value: str) -> None:
-        self._filter = value
-        self.refresh()
-
-    def _clear_layout(self) -> None:
-        while self.task_layout.count() > 1:
-            item = self.task_layout.takeAt(0)
+    def _clear_layout(self, layout: QVBoxLayout) -> None:
+        while layout.count() > 1:
+            item = layout.takeAt(0)
             widget = item.widget()
             if widget is not None:
                 widget.deleteLater()
 
+    def _add_task_card(self, layout: QVBoxLayout, task: Task) -> None:
+        card = TaskCard(task, self._theme)
+        card.toggled.connect(self._service.toggle)
+        card.edit_requested.connect(self._edit_task)
+        card.delete_requested.connect(self._delete_task)
+        layout.insertWidget(layout.count() - 1, card)
+
     def refresh(self) -> None:
         tasks = self._service.all()
         total = len(tasks)
-        completed = sum(task.completed for task in tasks)
-        remaining = total - completed
+        active_count = sum(not task.completed for task in tasks)
+        confirmed_count = sum(task.completed and bool(task.completed_at) for task in tasks)
+        waiting_count = sum(task.completed and not task.completed_at and task.is_daily for task in tasks)
+        completed = confirmed_count + waiting_count
         percent = round(completed / total * 100) if total else 0
 
         self.total_value.setText(f"{total:02d}")
         self.done_value.setText(f"{completed:02d}")
-        self.remaining_label.setText(f"{remaining} remaining")
+        self.remaining_label.setText(f"{active_count} remaining")
         self.progress_percent.setText(f"{percent}%")
         self.progress_bar.setValue(percent)
-        self.clear_completed_button.setEnabled(completed > 0)
+        self.clear_completed_button.setEnabled(confirmed_count > 0)
 
-        self._clear_layout()
         query = self.search_input.text().strip().casefold()
-        visible = [
-            task for task in tasks
-            if (self._filter == "All" or (self._filter == "Active" and not task.completed) or (self._filter == "Completed" and task.completed))
-            and (not query or query in task.title.casefold() or query in task.category.casefold())
-        ]
-        visible.sort(key=lambda task: (task.completed, {"High": 0, "Medium": 1, "Low": 2}.get(task.priority, 1), task.due_date or "9999-12-31"))
-
-        if not visible:
-            empty = QLabel("No tasks yet. Add one to get started." if not tasks else "No tasks match your search.")
-            empty.setObjectName("muted")
-            empty.setAlignment(Qt.AlignmentFlag.AlignCenter)
-            empty.setMinimumHeight(110)
-            self.task_layout.insertWidget(0, empty)
-            return
-
-        for task in visible:
-            card = TaskCard(task, self._theme)
-            card.toggled.connect(self._service.toggle)
-            card.edit_requested.connect(self._edit_task)
-            card.delete_requested.connect(self._delete_task)
-            self.task_layout.insertWidget(self.task_layout.count() - 1, card)
+        groups = {
+            "active": [task for task in tasks if not task.completed],
+            "confirmed": [task for task in tasks if task.completed and bool(task.completed_at)],
+            "waiting": [task for task in tasks if task.completed and not task.completed_at and task.is_daily],
+            "all": tasks,
+        }
+        labels = {
+            "active": "No active tasks.",
+            "confirmed": "No confirmed tasks yet. Completed tasks will appear here temporarily.",
+            "waiting": "No daily tasks waiting for their reset.",
+            "all": "No tasks yet. Add one to get started.",
+        }
+        for key, layout in self._tab_layouts.items():
+            self._clear_layout(layout)
+            visible = [
+                task for task in groups[key]
+                if not query or query in task.title.casefold() or query in task.category.casefold()
+            ]
+            visible.sort(key=lambda task: (
+                task.completed,
+                {"High": 0, "Medium": 1, "Low": 2}.get(task.priority, 1),
+                task.due_date or "9999-12-31",
+            ))
+            if not visible:
+                empty = QLabel(labels[key])
+                empty.setObjectName("muted")
+                empty.setAlignment(Qt.AlignmentFlag.AlignCenter)
+                empty.setMinimumHeight(100)
+                layout.insertWidget(0, empty)
+                continue
+            for task in visible:
+                self._add_task_card(layout, task)
 
     def _add_task(self) -> None:
-        dialog = TaskEditorDialog(self._theme, parent=self)
+        dialog = TaskEditorDialog(self._theme, parent=self, default_reset_time=str(self._service._settings.get("daily_task_reset_time", "06:00")) if self._service._settings else "06:00")
         if dialog.exec() == QDialog.DialogCode.Accepted:
             self._service.add(*dialog.values())
 
@@ -389,7 +444,7 @@ class TasksView(QWidget):
         task = next((item for item in self._service.all() if item.identifier == identifier), None)
         if task is None:
             return
-        dialog = TaskEditorDialog(self._theme, task, self)
+        dialog = TaskEditorDialog(self._theme, task, self, str(self._service._settings.get("daily_task_reset_time", "06:00")) if self._service._settings else "06:00")
         if dialog.exec() == QDialog.DialogCode.Accepted:
             self._service.update(identifier, *dialog.values())
 
@@ -399,7 +454,7 @@ class TasksView(QWidget):
             self._service.remove(identifier)
 
     def _clear_completed(self) -> None:
-        answer = QMessageBox.question(self, "Clear completed", "Remove all completed tasks?")
+        answer = QMessageBox.question(self, "Clear confirmed", "Remove all tasks currently in the Confirmed tab? Daily tasks waiting for reset will be kept.")
         if answer == QMessageBox.StandardButton.Yes:
             self._service.clear_completed()
 

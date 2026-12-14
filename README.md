@@ -6,7 +6,7 @@ Designed as an all-in-one time management solution, TrueClock provides essential
 
 Whether you use **Windows 10, Windows 11, Windows LTSC, Linux, or macOS**, TrueClock brings reliable timekeeping and everyday scheduling features to your desktop.
 
-**Digital Clock · Analog Clock · Alarm Clock · Calendar · Countdown Timer · Stopwatch · World Clock**
+**Digital Clock · Analog Clock · Alarm Clock · Calendar · Countdown Timer · Stopwatch · World Clock · Tasks**
 
 ---
 
@@ -62,6 +62,10 @@ TrueClock combines multiple timekeeping and productivity tools into a single des
 - **Single-Instance Support** – Prevent duplicate application instances and restore the existing window when launching TrueClock again.
 - **Customizable Themes** – Light and dark themes with five accent color presets.
 - **Audio Alerts** – Six built-in alarm sounds and support for custom local audio files.
+- **Task Management** – Active and confirmed task views, recurring daily tasks, per-task reset times, and configurable automatic cleanup.
+- **Flexible Data Storage** – Choose a shared folder or mounted drive for task and alarm data.
+
+Completed regular tasks are automatically removed after the configured confirmation period (60 seconds by default). Daily tasks remain confirmed for 5 seconds by default, then wait for their per-task reset time (06:00 by default). These values can be changed in Settings. The storage folder can be changed from Settings → Data; mount and unlock an external drive before starting TrueClock.
 
 ---
 

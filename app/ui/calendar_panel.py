@@ -186,6 +186,10 @@ class CalendarPanel(QWidget):
         self._cursor = date(year, month, 1)
         self.rebuild()
 
+    def refresh_today(self) -> None:
+        """Refresh the today highlight after the wall-clock date changes."""
+        self.rebuild()
+
     def go_to_today(self) -> None:
         self._selected = date.today()
         self._cursor = self._selected.replace(day=1)

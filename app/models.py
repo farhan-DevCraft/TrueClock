@@ -197,6 +197,11 @@ class Task:
     due_date: str = ""
     identifier: str = field(default_factory=lambda: uuid.uuid4().hex[:12])
     created_at: str = field(default_factory=lambda: datetime.now().isoformat(timespec="seconds"))
+    is_daily: bool = False
+    reset_time: str = "06:00"
+    completed_at: str = ""
+    daily_completed_date: str = ""
+    daily_reset_date: str = ""
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -207,6 +212,11 @@ class Task:
             "priority": self.priority,
             "due_date": self.due_date,
             "created_at": self.created_at,
+            "is_daily": self.is_daily,
+            "reset_time": self.reset_time,
+            "completed_at": self.completed_at,
+            "daily_completed_date": self.daily_completed_date,
+            "daily_reset_date": self.daily_reset_date,
         }
 
     @classmethod
@@ -230,4 +240,9 @@ class Task:
             due_date=due_date,
             identifier=str(data.get("id") or uuid.uuid4().hex[:12]),
             created_at=str(data.get("created_at") or datetime.now().isoformat(timespec="seconds")),
+            is_daily=bool(data.get("is_daily", False)),
+            reset_time=str(data.get("reset_time") or "06:00"),
+            completed_at=str(data.get("completed_at") or ""),
+            daily_completed_date=str(data.get("daily_completed_date") or ""),
+            daily_reset_date=str(data.get("daily_reset_date") or ""),
         )

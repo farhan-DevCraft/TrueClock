@@ -111,6 +111,17 @@ def main() -> int:
 
     store = JsonStore(DATA_DIR / "settings.json", defaults=default_settings())
     settings = Settings(store)
+    try:
+        active_data_dir = settings.data_directory
+    except OSError as error:
+        QMessageBox.critical(
+            None,
+            f"{APP_NAME} - storage unavailable",
+            "The configured data folder is unavailable or not writable.\n"
+            "Mount/unlock the drive and check its permissions, then start TrueClock again.\n\n"
+            f"{error}",
+        )
+        return 1
     theme = ThemeManager(settings, app)
     theme.apply()
 
@@ -121,7 +132,7 @@ def main() -> int:
 
     window.show()
 
-    logger.info("%s %s started (data directory: %s)", APP_NAME, APP_VERSION, DATA_DIR)
+    logger.info("%s %s started (data directory: %s)", APP_NAME, APP_VERSION, active_data_dir)
     return app.exec()
 
 

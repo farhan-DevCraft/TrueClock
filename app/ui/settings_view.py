@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 from app.service.autostart_service import AutostartService
-from PySide6.QtCore import QUrl, Qt
+from PySide6.QtCore import QUrl, QTime, Qt
 from PySide6.QtGui import QDesktopServices
+import shutil
+from pathlib import Path
 from PySide6.QtWidgets import (
     QComboBox,
+    QFileDialog,
     QFrame,
     QHBoxLayout,
     QLabel,
@@ -13,6 +16,7 @@ from PySide6.QtWidgets import (
     QPushButton,
     QScrollArea,
     QSpinBox,
+    QTimeEdit,
     QVBoxLayout,
     QWidget,
 )
@@ -75,6 +79,7 @@ class SettingsView(QWidget):
         column.addWidget(self._build_clock())
         column.addWidget(self._build_alerts())
         column.addWidget(self._build_calendar())
+        column.addWidget(self._build_task_settings())
         column.addWidget(self._build_startup())
         column.addWidget(self._build_data())
 
@@ -191,6 +196,33 @@ class SettingsView(QWidget):
         return card
 
         
+
+    def _build_task_settings(self) -> Card:
+        card = self._section("Task behavior", "Choose how long completed tasks stay in the confirmed list and when daily tasks reset.")
+        self._task_retention_spin = QSpinBox()
+        self._task_retention_spin.setRange(1, 86400)
+        self._task_retention_spin.setSuffix(" seconds")
+        self._task_retention_spin.setFixedWidth(130)
+        self._task_retention_spin.valueChanged.connect(lambda value: self._set("task_confirmed_seconds", int(value)))
+        row = QHBoxLayout(); row.addWidget(self._muted("Regular tasks")); row.addWidget(self._task_retention_spin); row.addStretch(1)
+        card.body().addLayout(row)
+
+        self._daily_retention_spin = QSpinBox()
+        self._daily_retention_spin.setRange(1, 86400)
+        self._daily_retention_spin.setSuffix(" seconds")
+        self._daily_retention_spin.setFixedWidth(130)
+        self._daily_retention_spin.valueChanged.connect(lambda value: self._set("daily_task_confirmed_seconds", int(value)))
+        row = QHBoxLayout(); row.addWidget(self._muted("Daily tasks")); row.addWidget(self._daily_retention_spin); row.addStretch(1)
+        card.body().addLayout(row)
+
+        self._daily_reset_edit = QTimeEdit()
+        self._daily_reset_edit.setDisplayFormat("HH:mm")
+        self._daily_reset_edit.setFixedWidth(100)
+        self._daily_reset_edit.timeChanged.connect(lambda value: self._set("daily_task_reset_time", value.toString("HH:mm")))
+        row = QHBoxLayout(); row.addWidget(self._muted("Default daily reset")); row.addWidget(self._daily_reset_edit); row.addStretch(1)
+        card.body().addLayout(row)
+        return card
+
     def _build_startup(self) -> Card:
         card = self._section(
             "Startup",
@@ -223,9 +255,10 @@ class SettingsView(QWidget):
 
 
     def _build_data(self) -> Card:
-        card = self._section("Data", "Settings, alarms and world clocks are stored on this machine only.")
+        card = self._section("Data", "Choose where task and alarm files are stored. Preferences and diagnostic logs remain in your user configuration folder.")
 
-        path_label = QLabel(str(DATA_DIR))
+        self._data_path_label = QLabel(str(self._settings.data_directory))
+        path_label = self._data_path_label
         path_label.setObjectName("mono")
         path_label.setWordWrap(True)
         card.body().addWidget(path_label)
@@ -235,14 +268,18 @@ class SettingsView(QWidget):
 
         open_button = QPushButton("Open data folder")
         open_button.clicked.connect(
-            lambda: QDesktopServices.openUrl(QUrl.fromLocalFile(str(DATA_DIR)))
+            lambda: QDesktopServices.openUrl(QUrl.fromLocalFile(str(self._settings.data_directory)))
         )
+
+        change_button = QPushButton("Change storage location")
+        change_button.clicked.connect(self._change_storage_location)
 
         reset_button = QPushButton("Reset all settings")
         reset_button.setObjectName("danger")
         reset_button.clicked.connect(self._confirm_reset)
 
         row.addWidget(open_button)
+        row.addWidget(change_button)
         row.addWidget(reset_button)
         row.addStretch(1)
         card.body().addLayout(row)
@@ -312,6 +349,30 @@ class SettingsView(QWidget):
     def _on_setting_changed(self, _key: str, _value: object) -> None:
         self.refresh()
 
+    def _change_storage_location(self) -> None:
+        current = self._settings.data_directory
+        selected = QFileDialog.getExistingDirectory(self, "Choose TrueClock data folder", str(current))
+        if not selected:
+            return
+        target = Path(selected).expanduser()
+        try:
+            target.mkdir(parents=True, exist_ok=True)
+            probe = target / ".trueclock-write-test"
+            probe.write_text("ok", encoding="utf-8")
+            probe.unlink()
+            for filename in ("tasks.json", "tasks.json.bak", "alarms.json", "alarms.json.bak"):
+                source = current / filename
+                destination = target / filename
+                if source.exists() and source.resolve() != destination.resolve():
+                    if destination.exists():
+                        raise FileExistsError(f"The destination already contains {filename}. Choose an empty folder.")
+                    shutil.copy2(source, destination)
+            self._settings.set("storage_directory", str(target))
+            self._data_path_label.setText(str(target))
+            QMessageBox.information(self, "Storage location changed", "Your data has been copied. Restart TrueClock to use the new location.")
+        except OSError as error:
+            QMessageBox.warning(self, "Storage location error", f"Could not use this folder:\n{error}")
+
     def _confirm_reset(self) -> None:
         confirm = QMessageBox.question(
             self,
@@ -343,6 +404,14 @@ class SettingsView(QWidget):
                 switch.set_checked_silently(bool(self._settings.get(key, True)))
 
             self._snooze_spin.setValue(int(self._settings.get("snooze_minutes", 5)))
+            self._task_retention_spin.setValue(int(self._settings.get("task_confirmed_seconds", 60)))
+            self._daily_retention_spin.setValue(int(self._settings.get("daily_task_confirmed_seconds", 5)))
+            reset_value = str(self._settings.get("daily_task_reset_time", "06:00"))
+            try:
+                hour, minute = (int(part) for part in reset_value.split(":"))
+                self._daily_reset_edit.setTime(QTime(hour, minute))
+            except (ValueError, TypeError):
+                self._daily_reset_edit.setTime(QTime(6, 0))
 
             week = self._settings.get("first_day_of_week", "monday")
             self._week_combo.setCurrentIndex(max(0, self._week_combo.findData(week)))

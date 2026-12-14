@@ -1,0 +1,5 @@
+# TrueClock - runtime dependencies
+# Python 3.10 or newer is required (uses PEP 604 unions and zoneinfo).
+
+PySide6>=6.6,<7.0
+tzdata>=2024.1
