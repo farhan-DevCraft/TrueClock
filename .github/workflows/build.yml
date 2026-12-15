@@ -7,15 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       tag_name:
-        description: 'Optional release tag (leave empty to use APP_VERSION from app/config.py)'
-        required: false
-        type: string
-      release_title:
-        description: 'Optional release title'
-        required: false
-        type: string
-      release_body:
-        description: 'Optional release notes (otherwise CHANGELOG.md or generated notes are used)'
+        description: 'Optional release tag (for example v1.2.1). Leave empty to use APP_VERSION.'
         required: false
         type: string
 
@@ -24,33 +16,56 @@ permissions:
 
 jobs:
   metadata:
-    name: Resolve release metadata
+    name: Resolve release version
     runs-on: ubuntu-latest
     outputs:
       tag: ${{ steps.meta.outputs.tag }}
       version: ${{ steps.meta.outputs.version }}
-      title: ${{ steps.meta.outputs.title }}
     steps:
-      - uses: actions/checkout@v4
-      - id: meta
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Resolve tag and version
+        id: meta
         shell: bash
         env:
           INPUT_TAG: ${{ inputs.tag_name }}
           REF_NAME: ${{ github.ref_name }}
           EVENT_NAME: ${{ github.event_name }}
         run: |
-          APP_VERSION=$(python -c "from pathlib import Path; print(next(line.split(chr(34))[1] for line in Path('app/config.py').read_text().splitlines() if line.startswith('APP_VERSION = ')))")
-          if [[ "$EVENT_NAME" == "push" && "$REF_NAME" == v* ]]; then TAG="$REF_NAME"
-          elif [[ -n "$INPUT_TAG" ]]; then TAG="$INPUT_TAG"
-          else TAG="v$APP_VERSION"; fi
+          set -euo pipefail
+          APP_VERSION=$(python - <<'PY'
+          import re
+          from pathlib import Path
+          text = Path('app/config.py').read_text(encoding='utf-8')
+          match = re.search(r'^APP_VERSION\s*=\s*[\"\']([^\"\']+)[\"\']', text, re.M)
+          if not match:
+              raise SystemExit('APP_VERSION was not found in app/config.py')
+          print(match.group(1))
+          PY
+          )
+
+          if [[ "$EVENT_NAME" == "push" && "$REF_NAME" == v* ]]; then
+            TAG="$REF_NAME"
+          elif [[ -n "${INPUT_TAG:-}" ]]; then
+            TAG="$INPUT_TAG"
+          else
+            TAG="v$APP_VERSION"
+          fi
+
           VERSION="${TAG#v}"
+          if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$ ]]; then
+            echo "Invalid release version: $VERSION"
+            exit 1
+          fi
+
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          echo "title=TrueClock $VERSION" >> "$GITHUB_OUTPUT"
 
   build:
     name: Build (${{ matrix.platform }})
     needs: metadata
+    runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
@@ -61,40 +76,80 @@ jobs:
             platform: Linux
           - os: macos-latest
             platform: macOS
-    runs-on: ${{ matrix.os }}
+
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-          cache: pip
+
       - name: Install dependencies
-        run: |
-          python -m pip install --upgrade pip
-          pip install -r requirements.txt pyinstaller pillow
-      - name: Validate Python sources
-        run: python -m compileall -q app main.py
-      - name: Build executable
         shell: bash
         run: |
-          set -euo pipefail
-          EXCLUDES=(--exclude-module tkinter --exclude-module unittest --exclude-module test --exclude-module pytest --exclude-module IPython --exclude-module notebook --exclude-module matplotlib --exclude-module numpy --exclude-module pandas --exclude-module scipy)
-          if [[ "$RUNNER_OS" == "Windows" ]]; then
-            pyinstaller --noconfirm --clean --onefile --windowed --strip --name TrueClock --icon trueclock.ico --add-data "trueclock.ico;." --add-data "audio;audio" "${EXCLUDES[@]}" main.py
-          elif [[ "$RUNNER_OS" == "macOS" ]]; then
-            mkdir -p TrueClock.iconset
-            python -c "from PIL import Image; im=Image.open('trueclock.ico').convert('RGBA'); [im.resize((s,s),Image.Resampling.LANCZOS).save(f'TrueClock.iconset/icon_{s}x{s}.png') for s in (16,32,128,256,512)]"
-            cp TrueClock.iconset/icon_16x16.png TrueClock.iconset/icon_16x16@2x.png
-            cp TrueClock.iconset/icon_32x32.png TrueClock.iconset/icon_32x32@2x.png
-            cp TrueClock.iconset/icon_128x128.png TrueClock.iconset/icon_128x128@2x.png
-            cp TrueClock.iconset/icon_256x256.png TrueClock.iconset/icon_256x256@2x.png
-            cp TrueClock.iconset/icon_512x512.png TrueClock.iconset/icon_512x512@2x.png
-            iconutil -c icns TrueClock.iconset
-            pyinstaller --noconfirm --clean --onefile --windowed --strip --name TrueClock --icon TrueClock.icns --add-data "trueclock.ico:." --add-data "audio:audio" "${EXCLUDES[@]}" main.py
-          else
-            python -c "from PIL import Image; im=Image.open('trueclock.ico').convert('RGBA'); im.save('trueclock.png')"
-            pyinstaller --noconfirm --clean --onefile --windowed --strip --name TrueClock --icon trueclock.png --add-data "trueclock.png:." --add-data "trueclock.ico:." --add-data "audio:audio" "${EXCLUDES[@]}" main.py
+          python -m pip install --upgrade pip
+          if [[ -s requirements.txt ]]; then
+            python -m pip install -r requirements.txt
           fi
+          python -m pip install pyinstaller pillow
+
+      - name: Validate Python sources
+        run: python -m compileall -q app main.py
+
+      # Stability first: one-file packaging, with UPX and binary stripping disabled.
+      # In particular, do not use --strip on Windows; it can damage bundled DLLs.
+      - name: Build Windows executable
+        if: matrix.platform == 'Windows'
+        shell: bash
+        run: |
+          pyinstaller --noconfirm --clean --onefile --windowed --noupx \
+            --name TrueClock \
+            --icon trueclock.ico \
+            --add-data "trueclock.ico;." \
+            --add-data "audio;audio" \
+            main.py
+
+      - name: Build Linux executable
+        if: matrix.platform == 'Linux'
+        shell: bash
+        run: |
+          python -c "from PIL import Image; Image.open('trueclock.ico').convert('RGBA').save('trueclock.png')"
+          pyinstaller --noconfirm --clean --onefile --windowed --noupx \
+            --name TrueClock \
+            --icon trueclock.png \
+            --add-data "trueclock.png:." \
+            --add-data "trueclock.ico:." \
+            --add-data "audio:audio" \
+            main.py
+
+      - name: Build macOS executable
+        if: matrix.platform == 'macOS'
+        shell: bash
+        run: |
+          mkdir -p TrueClock.iconset
+          python - <<'PY'
+          from PIL import Image
+          image = Image.open('trueclock.ico').convert('RGBA')
+          for size in (16, 32, 128, 256, 512):
+              image.resize((size, size), Image.Resampling.LANCZOS).save(
+                  f'TrueClock.iconset/icon_{size}x{size}.png'
+              )
+          PY
+          cp TrueClock.iconset/icon_16x16.png TrueClock.iconset/icon_16x16@2x.png
+          cp TrueClock.iconset/icon_32x32.png TrueClock.iconset/icon_32x32@2x.png
+          cp TrueClock.iconset/icon_128x128.png TrueClock.iconset/icon_128x128@2x.png
+          cp TrueClock.iconset/icon_256x256.png TrueClock.iconset/icon_256x256@2x.png
+          cp TrueClock.iconset/icon_512x512.png TrueClock.iconset/icon_512x512@2x.png
+          iconutil -c icns TrueClock.iconset
+          pyinstaller --noconfirm --clean --onefile --windowed --noupx \
+            --name TrueClock \
+            --icon TrueClock.icns \
+            --add-data "trueclock.ico:." \
+            --add-data "audio:audio" \
+            main.py
+
       - name: Package executable
         shell: bash
         env:
@@ -103,18 +158,30 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p package
-          if [[ "$RUNNER_OS" == "Windows" ]]; then cp dist/TrueClock.exe package/; else cp dist/TrueClock package/; fi
+          if [[ "$RUNNER_OS" == "Windows" ]]; then
+            cp dist/TrueClock.exe package/
+          elif [[ "$RUNNER_OS" == "macOS" && -d dist/TrueClock.app ]]; then
+            cp -R dist/TrueClock.app package/
+          else
+            cp dist/TrueClock package/
+          fi
           python - <<'PY'
-          import os, zipfile
-          name=f"TrueClock-{os.environ['VERSION']}-{os.environ['PLATFORM']}-x64.zip"
-          with zipfile.ZipFile(name, 'w', compression=zipfile.ZIP_DEFLATED, compresslevel=9) as z:
-              for root, _, files in os.walk('package'):
-                  for file in files:
-                      path=os.path.join(root,file)
-                      z.write(path, os.path.basename(path))
-          print(name)
+          import os
+          import zipfile
+
+          archive = f"TrueClock-{os.environ['VERSION']}-{os.environ['PLATFORM']}-x64.zip"
+          with zipfile.ZipFile(archive, 'w', compression=zipfile.ZIP_DEFLATED, compresslevel=6) as zf:
+              for root, dirs, files in os.walk('package'):
+                  dirs.sort()
+                  files.sort()
+                  for filename in files:
+                      path = os.path.join(root, filename)
+                      zf.write(path, os.path.relpath(path, 'package'))
+          print(f"Created {archive}")
           PY
-      - uses: actions/upload-artifact@v4
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
         with:
           name: TrueClock-${{ matrix.platform }}
           path: TrueClock-${{ needs.metadata.outputs.version }}-${{ matrix.platform }}-x64.zip
@@ -126,37 +193,36 @@ jobs:
     needs: [metadata, build]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - name: Download all platform packages
+        uses: actions/download-artifact@v4
         with:
           pattern: TrueClock-*
           path: release-assets
           merge-multiple: true
-      - name: Prepare release notes
+
+      - name: Create release notes
         shell: bash
         env:
-          INPUT_TITLE: ${{ inputs.release_title }}
-          INPUT_BODY: ${{ inputs.release_body }}
           VERSION: ${{ needs.metadata.outputs.version }}
         run: |
-          if [[ -n "$INPUT_BODY" ]]; then printf '%s\n' "$INPUT_BODY" > RELEASE_NOTES.md
-          elif [[ -f CHANGELOG.md ]]; then cp CHANGELOG.md RELEASE_NOTES.md
-          else
-            cat > RELEASE_NOTES.md <<EOF
+          cat > RELEASE_NOTES.md <<EOF
           # TrueClock ${VERSION}
 
-          See the project changelog and repository history for details.
+          Cross-platform release for Windows, Linux, and macOS (x64).
 
           ## Downloads
-          Windows, Linux and macOS x64 builds are attached below.
+          - Windows x64
+          - Linux x64
+          - macOS x64
+
+          See the repository CHANGELOG.md for the full list of changes.
           EOF
-          fi
-          echo "RELEASE_TITLE=${INPUT_TITLE:-TrueClock ${VERSION}}" >> "$GITHUB_ENV"
-      - uses: softprops/action-gh-release@v2
+
+      - name: Publish release and attach all builds
+        uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ needs.metadata.outputs.tag }}
-          target_commitish: ${{ github.sha }}
-          name: ${{ env.RELEASE_TITLE }}
+          name: TrueClock ${{ needs.metadata.outputs.version }}
           body_path: RELEASE_NOTES.md
           files: release-assets/*.zip
           draft: false
