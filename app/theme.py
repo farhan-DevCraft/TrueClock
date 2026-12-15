@@ -368,7 +368,7 @@ QFrame#taskCard:hover { border-color: $border_strong; background: $elevated; }
 QLabel#taskTitle { color: $text; font-size: 13px; font-weight: 600; }
 QLabel#taskTitleDone { color: $text_faint; font-size: 13px; text-decoration: line-through; }
 QLabel#taskMeta { color: $text_muted; font-size: 11px; }
-QLabel#taskStatValue { color: $text; font-size: 25px; font-weight: 700; }
+QLabel#taskStatValue { color: $text; font-size: 22px; font-weight: 700; }
 QLabel#taskToday {
     color: $accent;
     background: rgba($accent_rgb, 0.12);
@@ -378,8 +378,8 @@ QLabel#taskToday {
     font-weight: 600;
 }
 QLabel#priorityHigh {
-    color: #FF8797; background: rgba(255, 107, 129, 0.13);
-    border: 1px solid rgba(255, 107, 129, 0.25); border-radius: 8px;
+    color: #F4BD65; background: rgba(244, 189, 101, 0.12);
+    border: 1px solid rgba(244, 189, 101, 0.24); border-radius: 8px;
     padding: 5px 8px; font-size: 11px; font-weight: 600;
 }
 QLabel#priorityMedium {
@@ -408,10 +408,88 @@ QPushButton#taskDelete {
     padding: 0; font-size: 18px; font-weight: 400;
 }
 QPushButton#taskDelete:hover { color: $danger; background: rgba(255, 107, 129, 0.10); border-color: $border; }
+QFrame#taskOverview {
+    background: $surface;
+    border: 1px solid $border;
+    border-radius: 13px;
+}
+QLabel#taskOverviewValue {
+    color: $text;
+    font-size: 17px;
+    font-weight: 700;
+}
+QFrame#taskOverviewDivider {
+    color: $border_strong;
+    max-width: 1px;
+}
 QProgressBar#taskProgress {
     background: $track; border: none; border-radius: 4px;
 }
 QProgressBar#taskProgress::chunk { background: $accent; border-radius: 4px; }
+
+/* The task workspace must never fall back to the native Windows tab/page
+   colours. Explicit surfaces are applied to the tab pane, pages and viewport. */
+QTabWidget#taskTabs { background: transparent; }
+QTabWidget#taskTabs::pane {
+    background: $surface;
+    border: 1px solid $border;
+    border-radius: 13px;
+    top: -1px;
+}
+QTabWidget#taskTabs::tab-bar { left: 2px; }
+QTabBar::tab {
+    background: $surface_alt;
+    color: $text_muted;
+    border: 1px solid $border;
+    border-bottom: none;
+    border-top-left-radius: 9px;
+    border-top-right-radius: 9px;
+    padding: 9px 15px;
+    margin-right: 4px;
+    min-width: 62px;
+    font-weight: 600;
+}
+QTabBar::tab:hover:!selected {
+    background: $elevated;
+    color: $text;
+}
+QTabBar::tab:selected {
+    background: $surface;
+    color: $accent;
+    border-color: $border_strong;
+    border-bottom: 2px solid $accent;
+}
+QTabBar::tab:!selected { margin-top: 3px; }
+QWidget#taskTabPage,
+QWidget#taskScrollContent,
+QScrollArea#taskScroll,
+QScrollArea#taskScroll QWidget#qt_scrollarea_viewport {
+    background: $surface;
+    color: $text;
+    border: none;
+}
+QLabel#taskEmptyState {
+    color: $text_muted;
+    background: $surface_alt;
+    border: 1px dashed $border_strong;
+    border-radius: 11px;
+    padding: 20px;
+    font-size: 13px;
+}
+QFrame#taskCard {
+    background: $surface_alt;
+    border: 1px solid $border;
+    border-radius: 12px;
+}
+QFrame#taskCard:hover {
+    background: $elevated;
+    border-color: $border_strong;
+}
+QPushButton#taskCheck:checked {
+    color: #08101F;
+    background: $accent;
+    border-color: $accent;
+}
 
 /* ---------- misc ---------- */
 QToolTip {

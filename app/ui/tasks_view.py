@@ -19,6 +19,7 @@ from PySide6.QtWidgets import (
     QProgressBar,
     QPushButton,
     QScrollArea,
+    QSizePolicy,
     QVBoxLayout,
     QTimeEdit,
     QTabWidget,
@@ -158,11 +159,12 @@ class TaskCard(QFrame):
         self.task = task
         self._theme = theme
         self.setObjectName("taskCard")
+        self.setMinimumHeight(78)
         self.setProperty("completed", task.completed)
 
         row = QHBoxLayout(self)
-        row.setContentsMargins(16, 13, 14, 13)
-        row.setSpacing(12)
+        row.setContentsMargins(18, 16, 16, 16)
+        row.setSpacing(14)
 
         self.check_button = QPushButton("✓" if task.completed else "")
         self.check_button.setObjectName("taskCheck")
@@ -176,7 +178,6 @@ class TaskCard(QFrame):
 
         text_column = QVBoxLayout()
         text_column.setSpacing(4)
-        self.title_label = QLabel(task.title)
         self.title_label = QLabel(task.title)
 
         self.title_label.setAlignment(
@@ -251,11 +252,13 @@ class TasksView(QWidget):
     def _build_ui(self) -> None:
         root = QVBoxLayout(self)
         root.setContentsMargins(0, 0, 0, 0)
-        root.setSpacing(15)
+        root.setSpacing(9)
 
+        # Keep the page heading clear, but reserve most of the window for the
+        # actual task workspace rather than a stack of dashboard cards.
         header = QHBoxLayout()
         title_column = QVBoxLayout()
-        title_column.setSpacing(3)
+        title_column.setSpacing(2)
         title = QLabel("My Tasks")
         title.setObjectName("h1")
         subtitle = QLabel("Stay focused. Get things done.")
@@ -266,18 +269,50 @@ class TasksView(QWidget):
         header.addStretch(1)
         self.today_label = QLabel(date.today().strftime("%a, %d %b"))
         self.today_label.setObjectName("taskToday")
-        header.addWidget(self.today_label, 0, Qt.AlignmentFlag.AlignTop)
+        header.addWidget(self.today_label, 0, Qt.AlignmentFlag.AlignVCenter)
         root.addLayout(header)
 
-        stats = QHBoxLayout()
-        stats.setSpacing(12)
-        self.total_card, self.total_value = self._stat_card("Total tasks")
-        self.done_card, self.done_value = self._stat_card("Completed")
-        stats.addWidget(self.total_card, 1)
-        stats.addWidget(self.done_card, 1)
-        root.addLayout(stats)
+        # One slim overview replaces the two tall statistic cards and the
+        # separate progress panel. All information remains visible.
+        overview = QFrame()
+        overview.setObjectName("taskOverview")
+        overview.setMinimumHeight(58)
+        overview_layout = QHBoxLayout(overview)
+        overview_layout.setContentsMargins(15, 8, 15, 8)
+        overview_layout.setSpacing(13)
 
-        progress_card = Card(padding=14, spacing=8)
+        total_column = QVBoxLayout()
+        total_column.setSpacing(0)
+        self.total_value = QLabel("00")
+        self.total_value.setObjectName("taskOverviewValue")
+        total_caption = QLabel("Total tasks")
+        total_caption.setObjectName("muted")
+        total_column.addWidget(self.total_value)
+        total_column.addWidget(total_caption)
+        overview_layout.addLayout(total_column)
+
+        separator_one = QFrame()
+        separator_one.setObjectName("taskOverviewDivider")
+        separator_one.setFrameShape(QFrame.Shape.VLine)
+        overview_layout.addWidget(separator_one)
+
+        done_column = QVBoxLayout()
+        done_column.setSpacing(0)
+        self.done_value = QLabel("00")
+        self.done_value.setObjectName("taskOverviewValue")
+        done_caption = QLabel("Completed")
+        done_caption.setObjectName("muted")
+        done_column.addWidget(self.done_value)
+        done_column.addWidget(done_caption)
+        overview_layout.addLayout(done_column)
+
+        separator_two = QFrame()
+        separator_two.setObjectName("taskOverviewDivider")
+        separator_two.setFrameShape(QFrame.Shape.VLine)
+        overview_layout.addWidget(separator_two)
+
+        progress_column = QVBoxLayout()
+        progress_column.setSpacing(5)
         progress_header = QHBoxLayout()
         progress_title = QLabel("Today's progress")
         progress_title.setObjectName("h3")
@@ -286,38 +321,47 @@ class TasksView(QWidget):
         progress_header.addWidget(progress_title)
         progress_header.addStretch(1)
         progress_header.addWidget(self.progress_percent)
-        progress_card.body().addLayout(progress_header)
+        progress_column.addLayout(progress_header)
         self.progress_bar = QProgressBar()
         self.progress_bar.setObjectName("taskProgress")
         self.progress_bar.setRange(0, 100)
         self.progress_bar.setValue(0)
         self.progress_bar.setTextVisible(False)
-        self.progress_bar.setFixedHeight(9)
-        progress_card.add(self.progress_bar)
-        root.addWidget(progress_card)
+        self.progress_bar.setFixedHeight(7)
+        progress_column.addWidget(self.progress_bar)
+        overview_layout.addLayout(progress_column, 1)
+        root.addWidget(overview)
 
-        section = QHBoxLayout()
+        # Search and remaining count share one compact toolbar.
+        controls = QHBoxLayout()
+        controls.setSpacing(12)
         section_title = QLabel("Your tasks")
         section_title.setObjectName("h3")
         self.remaining_label = QLabel("0 remaining")
         self.remaining_label.setObjectName("muted")
-        section.addWidget(section_title)
-        section.addStretch(1)
-        section.addWidget(self.remaining_label)
-        root.addLayout(section)
-
-        controls = QHBoxLayout()
+        controls.addWidget(section_title)
+        controls.addWidget(self.remaining_label)
+        controls.addStretch(1)
+        find_label = QLabel("Find")
+        find_label.setObjectName("muted")
+        controls.addWidget(find_label)
         self.search_input = QLineEdit()
         self.search_input.setPlaceholderText("Search tasks...")
         self.search_input.setClearButtonEnabled(True)
+        self.search_input.setMinimumWidth(210)
+        self.search_input.setMaximumWidth(460)
         self.search_input.textChanged.connect(self.refresh)
-        controls.addWidget(QLabel("Find"))
         controls.addWidget(self.search_input, 1)
         root.addLayout(controls)
 
-        # Separate, always-visible destinations make the task lifecycle clear.
-        # In particular, completed tasks are not merely hidden by a filter.
+        # The task list is deliberately the dominant element of this page.
         self.task_tabs = QTabWidget()
+        self.task_tabs.setObjectName("taskTabs")
+        self.task_tabs.setMinimumHeight(350)
+        self.task_tabs.setSizePolicy(
+            QSizePolicy.Policy.Expanding,
+            QSizePolicy.Policy.Expanding,
+        )
         self._tab_layouts = {}
         self._tab_scrolls = {}
         for key, label in (
@@ -327,16 +371,22 @@ class TasksView(QWidget):
             ("all", "All tasks"),
         ):
             page = QWidget()
+            page.setObjectName("taskTabPage")
+            page.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
             page_layout = QVBoxLayout(page)
-            page_layout.setContentsMargins(4, 6, 4, 4)
+            page_layout.setContentsMargins(5, 6, 5, 5)
             page_layout.setSpacing(8)
             scroll = QScrollArea()
+            scroll.setObjectName("taskScroll")
             scroll.setWidgetResizable(True)
             scroll.setFrameShape(QFrame.Shape.NoFrame)
+            scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
             content = QWidget()
+            content.setObjectName("taskScrollContent")
+            content.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
             task_layout = QVBoxLayout(content)
-            task_layout.setContentsMargins(1, 1, 5, 1)
-            task_layout.setSpacing(9)
+            task_layout.setContentsMargins(3, 3, 7, 3)
+            task_layout.setSpacing(10)
             task_layout.addStretch(1)
             scroll.setWidget(content)
             page_layout.addWidget(scroll)
@@ -346,6 +396,7 @@ class TasksView(QWidget):
         root.addWidget(self.task_tabs, 1)
 
         footer = QHBoxLayout()
+        footer.setContentsMargins(0, 0, 0, 0)
         self.clear_completed_button = QPushButton("Clear confirmed")
         self.clear_completed_button.setObjectName("ghost")
         self.clear_completed_button.clicked.connect(self._clear_completed)
@@ -358,18 +409,6 @@ class TasksView(QWidget):
         self.add_button.clicked.connect(self._add_task)
         footer.addWidget(self.add_button)
         root.addLayout(footer)
-
-    def _stat_card(self, caption: str) -> tuple[Card, QLabel]:
-        card = Card(padding=14, spacing=4)
-        value = QLabel("0")
-        value.setObjectName("taskStatValue")
-        value.setAlignment(Qt.AlignmentFlag.AlignRight)
-        label = QLabel(caption)
-        label.setObjectName("muted")
-        label.setAlignment(Qt.AlignmentFlag.AlignRight)
-        card.add(value)
-        card.add(label)
-        return card, value
 
     def _clear_layout(self, layout: QVBoxLayout) -> None:
         while layout.count() > 1:
@@ -427,10 +466,15 @@ class TasksView(QWidget):
             ))
             if not visible:
                 empty = QLabel(labels[key])
-                empty.setObjectName("muted")
+                empty.setObjectName("taskEmptyState")
                 empty.setAlignment(Qt.AlignmentFlag.AlignCenter)
-                empty.setMinimumHeight(100)
-                layout.insertWidget(0, empty)
+                empty.setWordWrap(True)
+                empty.setSizePolicy(
+                    QSizePolicy.Policy.Expanding,
+                    QSizePolicy.Policy.Expanding,
+                )
+                empty.setMinimumHeight(0)
+                layout.insertWidget(0, empty, 1)
                 continue
             for task in visible:
                 self._add_task_card(layout, task)

@@ -18,7 +18,7 @@ from PySide6.QtCore import QObject, Signal
 from app.storage import JsonStore
 
 APP_NAME = "TrueClock"
-APP_VERSION = "1.2.0"
+APP_VERSION = "1.2.2"
 ORGANIZATION = "FarhanDevCraft"
 APP_TAGLINE = "Precision time, beautifully organised."
 

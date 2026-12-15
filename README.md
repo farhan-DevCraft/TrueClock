@@ -30,14 +30,14 @@ Track elapsed time, record laps, and compare lap times with the built-in precisi
 
 ## 📥 Download TrueClock
 
-**Latest release: [TrueClock v1.0.0](https://github.com/farhan-DevCraft/TrueClock/releases/tag/v1.0.0)**
+**Latest published release: [TrueClock v1.2.1](https://github.com/farhan-DevCraft/TrueClock/releases/tag/v1.2.1)**
 
 Choose the package for your operating system:
 
 | Platform | Package | Download |
 | --- | --- | --- |
-| Windows 10 / 11 / LTSC (64-bit) | `TrueClock-1.0.0-Windows-x64.zip` | [Download for Windows](https://github.com/farhan-DevCraft/TrueClock/releases/download/v1.0.0/TrueClock-1.0.0-Windows-x64.zip) |
-| Linux (64-bit) | `TrueClock-1.0.0-Linux-x64.zip` | [Download for Linux](https://github.com/farhan-DevCraft/TrueClock/releases/download/v1.0.0/TrueClock-1.0.0-Linux-x64.zip) |
+| Windows 10 / 11 / LTSC (64-bit) | `TrueClock-1.2.1-Windows-x64.zip` | [Download for Windows](https://github.com/farhan-DevCraft/TrueClock/releases/download/v1.2.1/TrueClock-1.2.1-Windows-x64.zip) |
+| Linux (64-bit) | `TrueClock-1.2.1-Linux-x64.zip` | [Download for Linux](https://github.com/farhan-DevCraft/TrueClock/releases/download/v1.2.1/TrueClock-1.2.1-Linux-x64.zip) |
 
 These links download the v1.0.0 release assets directly. For release notes, older versions, or other available packages, visit the [TrueClock Releases page](https://github.com/farhan-DevCraft/TrueClock/releases).
 
@@ -566,8 +566,8 @@ Your support helps improve the project, increase its visibility, and encourage f
 
 ---
 
-<<<<<<< HEAD
 **TrueClock – Your All-in-One Free Desktop Clock for Windows, Linux, and macOS.**
+
 ## Tasks
 
 TrueClock includes a task dashboard with persistent JSON storage. Tasks support
@@ -575,6 +575,3 @@ completion, categories, priorities, optional due dates, search, status filtering
 editing, deletion, and clearing completed items. Task data is stored separately
 from preferences and alarms in `tasks.json` under the application's user data
 folder.
-=======
-**TrueClock – Your All-in-One Free Desktop Clock for Windows, Linux, and macOS.**
->>>>>>> origin/main

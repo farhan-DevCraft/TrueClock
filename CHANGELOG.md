@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.2.2] - 2026-12-15
+
+### Fixed
+- Force theme-aware backgrounds for the task tabs, pages, and scroll-area viewport to prevent bright native Windows surfaces in dark mode.
+- Improve task dashboard tab styling and empty states across dark and light themes.
+- Replace the harsh high-priority red badge with a softer amber treatment.
+- Remove a redundant task-title widget allocation.
+
+
 ## [1.2.0] - Unreleased
 
 ### Added
