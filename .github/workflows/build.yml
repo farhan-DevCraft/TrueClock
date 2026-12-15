@@ -16,15 +16,18 @@ concurrency:
 jobs:
   build:
     name: Build (${{ matrix.platform }})
+
     strategy:
       fail-fast: false
       matrix:
         include:
           - os: windows-latest
             platform: Windows
+
           - os: ubuntu-22.04
             platform: Linux
-          - os: macos-14
+
+          - os: macos-15
             platform: macOS
 
     runs-on: ${{ matrix.os }}
@@ -42,8 +45,12 @@ jobs:
 
       - name: Install Linux dependencies
         if: matrix.platform == 'Linux'
+        shell: bash
         run: |
+          set -euo pipefail
+
           sudo apt-get update
+
           sudo apt-get install -y \
             libgl1 \
             libegl1 \
@@ -69,7 +76,10 @@ jobs:
             zip
 
       - name: Install Python dependencies
+        shell: bash
         run: |
+          set -euo pipefail
+
           python -m pip install --upgrade pip
           python -m pip install -r requirements.txt
           python -m pip install pyinstaller pillow
@@ -78,6 +88,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+
           test -f main.py
           test -f requirements.txt
           test -f trueclock.ico
@@ -85,9 +96,11 @@ jobs:
           test -d audio
 
       - name: Validate Python code
-        run: python -m compileall -q app main.py
+        shell: bash
+        run: |
+          python -m compileall -q app main.py
 
-      # WINDOWS
+      # WINDOWS BUILD
 
       - name: Build Windows
         if: matrix.platform == 'Windows'
@@ -107,7 +120,7 @@ jobs:
             --add-data "audio;audio" \
             main.py
 
-          test -f dist/TrueClock.exe
+          test -s dist/TrueClock.exe
 
       - name: Package Windows
         if: matrix.platform == 'Windows'
@@ -125,15 +138,20 @@ jobs:
             -Force
 
           if (!(Test-Path "TrueClock-Windows.zip")) {
-            throw "Windows package creation failed."
+            throw "Windows ZIP creation failed."
           }
 
-      # LINUX
+      # LINUX BUILD
 
       - name: Prepare Linux icon
         if: matrix.platform == 'Linux'
+        shell: bash
         run: |
+          set -euo pipefail
+
           python -c "from PIL import Image; Image.open('trueclock.ico').convert('RGBA').save('trueclock.png')"
+
+          test -s trueclock.png
 
       - name: Build Linux
         if: matrix.platform == 'Linux'
@@ -154,7 +172,7 @@ jobs:
             --add-data "audio:audio" \
             main.py
 
-          test -f dist/TrueClock
+          test -s dist/TrueClock
 
       - name: Package Linux
         if: matrix.platform == 'Linux'
@@ -163,13 +181,14 @@ jobs:
           set -euo pipefail
 
           test -f dist/TrueClock
+
           chmod +x dist/TrueClock
 
           zip -j -q TrueClock-Linux.zip dist/TrueClock
 
           test -s TrueClock-Linux.zip
 
-      # MACOS
+      # MACOS BUILD
 
       - name: Prepare macOS icon
         if: matrix.platform == 'macOS'
@@ -189,7 +208,7 @@ jobs:
 
           iconutil -c icns TrueClock.iconset
 
-          test -f TrueClock.icns
+          test -s TrueClock.icns
 
       - name: Build macOS
         if: matrix.platform == 'macOS'
@@ -224,7 +243,7 @@ jobs:
 
           test -s TrueClock-macOS.zip
 
-      # UPLOAD BUILD ARTIFACTS
+      # UPLOAD ARTIFACTS
 
       - name: Upload build artifact
         uses: actions/upload-artifact@v4
@@ -234,11 +253,13 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
-  # GITHUB RELEASE
+  # CREATE RELEASE
 
   release:
     name: Create GitHub Release
+
     needs: build
+
     runs-on: ubuntu-latest
 
     steps:
