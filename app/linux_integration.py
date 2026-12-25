@@ -1,6 +1,8 @@
 
 from __future__ import annotations
 
+import getpass
+import json
 import logging
 import os
 import shutil
@@ -27,6 +29,107 @@ def desktop_quote(value: str) -> str:
     value = value.replace("`", "\\`")
     value = value.replace("$", "\\$")
     return f'"{value}"'
+
+
+
+def mount_configured_linux_storage(storage_path: str | Path) -> bool:
+    """Ask UDisks2 to mount a configured removable volume when it is offline.
+
+    This is intentionally Linux-only. For the standard desktop mount locations
+    (/run/media/<user>/<volume> and /media/<user>/<volume>), the volume label is
+    matched against ``lsblk`` and UDisks2 performs the mount. On GNOME/Fedora,
+    any required authorization is handled by the desktop's PolicyKit agent;
+    TrueClock never reads, stores, or forwards the user's password.
+
+    Returns True only when the expected volume mount point is mounted.
+    Unknown paths, ambiguous labels, missing utilities, and mount failures are
+    left to the existing safe local-storage fallback.
+    """
+    if not sys.platform.startswith("linux"):
+        return False
+
+    configured = Path(storage_path).expanduser()
+    mount_root: Path | None = None
+    volume_label = ""
+    for media_root in (Path("/run/media"), Path("/media")):
+        try:
+            relative = configured.relative_to(media_root)
+        except ValueError:
+            continue
+        if len(relative.parts) < 3 or relative.parts[0] != getpass.getuser():
+            continue
+        volume_label = relative.parts[1]
+        mount_root = media_root / relative.parts[0] / volume_label
+        break
+
+    if mount_root is None or not volume_label:
+        return False
+    if os.path.ismount(mount_root):
+        return True
+
+    lsblk = shutil.which("lsblk")
+    udisksctl = shutil.which("udisksctl")
+    if not lsblk or not udisksctl:
+        LOGGER.warning("Cannot auto-mount configured storage: lsblk or udisksctl is unavailable")
+        return False
+
+    try:
+        result = subprocess.run(
+            [lsblk, "--json", "--paths", "--output", "PATH,FSTYPE,LABEL,UUID,MOUNTPOINTS"],
+            check=True,
+            capture_output=True,
+            text=True,
+            timeout=15,
+        )
+        devices = json.loads(result.stdout).get("blockdevices", [])
+
+        def walk(items):
+            for item in items:
+                yield item
+                yield from walk(item.get("children") or [])
+
+        candidates = [
+            item for item in walk(devices)
+            if str(item.get("label") or "").casefold() == volume_label.casefold()
+            and str(item.get("uuid") or "").strip()
+            and str(item.get("fstype") or "").casefold() in {"ntfs", "ntfs3"}
+        ]
+        if len(candidates) != 1:
+            LOGGER.warning(
+                "Cannot safely identify configured NTFS volume %r (matches: %d)",
+                volume_label, len(candidates),
+            )
+            return False
+
+        volume_uuid = str(candidates[0]["uuid"]).strip()
+        device_link = f"/dev/disk/by-uuid/{volume_uuid}"
+        LOGGER.info("Requesting desktop mount for configured storage volume %s", volume_label)
+        mount_result = subprocess.run(
+            [udisksctl, "mount", "--block-device", device_link],
+            check=False,
+            capture_output=True,
+            text=True,
+            timeout=180,
+        )
+        if mount_result.returncode != 0:
+            LOGGER.warning(
+                "UDisks2 could not mount configured storage volume %s: %s",
+                volume_label, (mount_result.stderr or mount_result.stdout).strip(),
+            )
+            return False
+
+        mounted = os.path.ismount(mount_root)
+        if mounted:
+            LOGGER.info("Configured storage volume mounted at %s", mount_root)
+        else:
+            LOGGER.warning(
+                "UDisks2 reported a successful mount, but expected mount point is not mounted: %s",
+                mount_root,
+            )
+        return mounted
+    except (OSError, subprocess.SubprocessError, ValueError, TypeError) as error:
+        LOGGER.warning("Could not auto-mount configured Linux storage: %s", error)
+        return False
 
 
 def create_linux_shortcut() -> bool:
