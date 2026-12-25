@@ -16,6 +16,24 @@ from PySide6.QtGui import QGuiApplication, QIcon, QImageReader
 LOGGER = logging.getLogger("trueclock.linux")
 
 
+def _system_command_env() -> dict[str, str]:
+    """Return an environment suitable for launching host Linux utilities.
+
+    PyInstaller's ELF bootloader prepends its bundled libraries to
+    LD_LIBRARY_PATH. That is correct for TrueClock itself, but host tools such
+    as udisksctl and lsblk must use the system libraries. Otherwise a frozen
+    app can fail to communicate with UDisks/DBus even though the same command
+    works when main.py is run with the system Python.
+    """
+    env = os.environ.copy()
+    original_library_path = env.pop("LD_LIBRARY_PATH_ORIG", None)
+    if original_library_path is None:
+        env.pop("LD_LIBRARY_PATH", None)
+    else:
+        env["LD_LIBRARY_PATH"] = original_library_path
+    return env
+
+
 def resource_path(relative_path: str) -> Path:
     """Find resources in both source and PyInstaller builds."""
     base = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent.parent))
@@ -80,6 +98,7 @@ def mount_configured_linux_storage(storage_path: str | Path) -> bool:
             capture_output=True,
             text=True,
             timeout=15,
+            env=_system_command_env(),
         )
         devices = json.loads(result.stdout).get("blockdevices", [])
 
@@ -110,6 +129,7 @@ def mount_configured_linux_storage(storage_path: str | Path) -> bool:
             capture_output=True,
             text=True,
             timeout=180,
+            env=_system_command_env(),
         )
         if mount_result.returncode != 0:
             LOGGER.warning(

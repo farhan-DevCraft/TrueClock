@@ -106,12 +106,12 @@ def main() -> int:
     app.setWindowIcon(QIcon(str(resource_path("trueclock.ico"))))
     app.setQuitOnLastWindowClosed(False)
 
+    logger = configure_logging()
+    install_exception_hook(logger)
+
     instance_server = create_instance_server(app)
     if instance_server is None:
         return 0
-
-    logger = configure_logging()
-    install_exception_hook(logger)
 
     store = JsonStore(DATA_DIR / "settings.json", defaults=default_settings())
     settings = Settings(store)
