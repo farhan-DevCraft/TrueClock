@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.2.4] - 2026-12-25
+
+### Fixed
+- Keep the application launchable when a configured removable-drive storage folder is missing or temporarily read-only.
+- Fall back to the standard per-user TrueClock data directory without creating a fake mount-point directory.
+- Retain the selected external storage path and automatically resume using it when it becomes available again.\n- Merge task/alarm changes made offline into the remounted folder, keeping a backup of destination files.\n- Refresh local fallback snapshots whenever external storage is online, so the next offline launch starts with the latest known data.
+- Show a clear startup warning when the application is temporarily using local fallback storage.
+- Refresh the storage status shown in Settings.
+
+### Changed
+- Align application/package version metadata at 1.2.4.
+- Correct release and project documentation to match the actual build workflow and file layout.
+
 ## [1.2.2] - 2026-12-15
 
 ### Fixed
@@ -9,7 +22,12 @@
 - Remove a redundant task-title widget allocation.
 
 
-## [1.2.0] - Unreleased
+## [1.2.1] - 2026-12-15
+
+### Fixed
+- Stabilize cross-platform PyInstaller builds.
+
+## [1.2.0] - 2026-12-14
 
 ### Added
 - Daily tasks with per-task reset times (default 06:00).

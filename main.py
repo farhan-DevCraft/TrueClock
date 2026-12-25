@@ -20,7 +20,11 @@ from PySide6.QtCore import Qt
 from PySide6.QtGui import QFont, QGuiApplication, QIcon
 from PySide6.QtWidgets import QApplication, QMessageBox
 
-from app.linux_integration import create_linux_shortcut, resource_path
+from app.linux_integration import (
+    create_linux_shortcut,
+    mount_configured_linux_storage,
+    resource_path,
+)
 from app.single_instance import create_instance_server
 from app.config import (
     APP_NAME,
@@ -111,17 +115,30 @@ def main() -> int:
 
     store = JsonStore(DATA_DIR / "settings.json", defaults=default_settings())
     settings = Settings(store)
+    # On Linux, request a desktop-managed mount before Settings chooses its
+    # safe local fallback. UDisks2/PolicyKit owns any authentication dialog.
+    # This branch is a no-op on Windows and macOS.
+    configured_storage = settings.get("storage_directory", "")
+    if configured_storage and sys.platform.startswith("linux"):
+        mount_configured_linux_storage(configured_storage)
+
     try:
         active_data_dir = settings.data_directory
     except OSError as error:
         QMessageBox.critical(
             None,
             f"{APP_NAME} - storage unavailable",
-            "The configured data folder is unavailable or not writable.\n"
-            "Mount/unlock the drive and check its permissions, then start TrueClock again.\n\n"
+            "TrueClock could not create or write to its local data folder.\\n\\n"
             f"{error}",
         )
         return 1
+
+    if settings.storage_warning:
+        QMessageBox.warning(
+            None,
+            f"{APP_NAME} - using local storage",
+            settings.storage_warning,
+        )
     theme = ThemeManager(settings, app)
     theme.apply()
 

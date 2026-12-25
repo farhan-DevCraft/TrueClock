@@ -21,7 +21,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from app.config import DATA_DIR, Settings
+from app.config import Settings
 from app.theme import ACCENTS, ACCENT_LABELS, ThemeManager
 from app.ui.widgets import Card, Chip, SectionHeader, ToggleSwitch
 
@@ -262,6 +262,10 @@ class SettingsView(QWidget):
         path_label.setObjectName("mono")
         path_label.setWordWrap(True)
         card.body().addWidget(path_label)
+        self._storage_status_label = QLabel()
+        self._storage_status_label.setObjectName("faint")
+        self._storage_status_label.setWordWrap(True)
+        card.body().addWidget(self._storage_status_label)
 
         row = QHBoxLayout()
         row.setSpacing(10)
@@ -369,6 +373,7 @@ class SettingsView(QWidget):
                     shutil.copy2(source, destination)
             self._settings.set("storage_directory", str(target))
             self._data_path_label.setText(str(target))
+            self._storage_status_label.setText("Storage folder is available. Restart TrueClock to use it.")
             QMessageBox.information(self, "Storage location changed", "Your data has been copied. Restart TrueClock to use the new location.")
         except OSError as error:
             QMessageBox.warning(self, "Storage location error", f"Could not use this folder:\n{error}")
@@ -388,6 +393,11 @@ class SettingsView(QWidget):
     def refresh(self) -> None:
         self._loading = True
         try:
+            self._data_path_label.setText(str(self._settings.data_directory))
+            warning = self._settings.storage_warning
+            self._storage_status_label.setText(
+                warning or "Data is being saved to this folder."
+            )
             dark = self._settings.get("theme", "dark") == "dark"
             self._dark_chip.setChecked(dark)
             self._light_chip.setChecked(not dark)
