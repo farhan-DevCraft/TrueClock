@@ -84,8 +84,18 @@ jobs:
           test -d app
           test -d audio
 
-      - name: Validate Python code
-        run: python -m compileall -q app main.py
+      - name: Validate Python code and release version
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m compileall -q app main.py
+          APP_VERSION="$(python -c 'from app.config import APP_VERSION; print(APP_VERSION)')"
+          TAG_VERSION="${GITHUB_REF_NAME#v}"
+          if [[ "$APP_VERSION" != "$TAG_VERSION" ]]; then
+            echo "Release tag v$TAG_VERSION does not match app version $APP_VERSION"
+            exit 1
+          fi
+          python -m unittest discover -s tests -v
 
       # WINDOWS
 

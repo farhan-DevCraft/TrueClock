@@ -117,11 +117,17 @@ def main() -> int:
         QMessageBox.critical(
             None,
             f"{APP_NAME} - storage unavailable",
-            "The configured data folder is unavailable or not writable.\n"
-            "Mount/unlock the drive and check its permissions, then start TrueClock again.\n\n"
+            "TrueClock could not create or write to its local data folder.\\n\\n"
             f"{error}",
         )
         return 1
+
+    if settings.storage_warning:
+        QMessageBox.warning(
+            None,
+            f"{APP_NAME} - using local storage",
+            settings.storage_warning,
+        )
     theme = ThemeManager(settings, app)
     theme.apply()
 

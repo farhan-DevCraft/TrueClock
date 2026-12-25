@@ -30,16 +30,17 @@ Track elapsed time, record laps, and compare lap times with the built-in precisi
 
 ## 📥 Download TrueClock
 
-**Latest published release: [TrueClock v1.2.1](https://github.com/farhan-DevCraft/TrueClock/releases/tag/v1.2.1)**
+**Current source version: 1.2.4.** Downloadable release packages, when published, are listed on the [TrueClock Releases page](https://github.com/farhan-DevCraft/TrueClock/releases).
 
 Choose the package for your operating system:
 
-| Platform | Package | Download |
-| --- | --- | --- |
-| Windows 10 / 11 / LTSC (64-bit) | `TrueClock-1.2.1-Windows-x64.zip` | [Download for Windows](https://github.com/farhan-DevCraft/TrueClock/releases/download/v1.2.1/TrueClock-1.2.1-Windows-x64.zip) |
-| Linux (64-bit) | `TrueClock-1.2.1-Linux-x64.zip` | [Download for Linux](https://github.com/farhan-DevCraft/TrueClock/releases/download/v1.2.1/TrueClock-1.2.1-Linux-x64.zip) |
+| Platform | Build output |
+| --- | --- |
+| Windows (64-bit) | `TrueClock-Windows.zip` |
+| Linux (64-bit) | `TrueClock-Linux.zip` |
+| macOS | `TrueClock-macOS.zip` (created by the release workflow) |
 
-These links download the v1.0.0 release assets directly. For release notes, older versions, or other available packages, visit the [TrueClock Releases page](https://github.com/farhan-DevCraft/TrueClock/releases).
+The GitHub Actions release workflow builds these packages from a version tag and attaches them to a draft release. No direct download URL is assumed before that release is published.
 
 **Prefer to build from source?** Follow the [installation instructions](#-installation) below.
 
@@ -168,7 +169,7 @@ The project follows a modular architecture that separates application services, 
 TrueClock/
 ├── main.py
 ├── requirements.txt
-├── devclock.ico
+├── trueclock.ico
 ├── LICENSE
 ├── README.md
 │
@@ -465,7 +466,8 @@ Application data is stored locally using JSON files.
 
 Atomic persistence and backup recovery help protect saved settings against interrupted writes.
 
-**Important:** The directory names above must match the actual application configuration in `app/config.py`. If the application still uses `DevClock` instead of `TrueClock`, update this table accordingly.
+If a custom storage folder (for example, an external drive) is unavailable or not writable at startup, TrueClock temporarily uses its standard per-user data directory and displays a warning. It does not create a directory at a missing mount point. The selected custom path is retained and will be used again automatically on the next launch after the drive is available. The active storage directory stays fixed for the current session so task and alarm services cannot unexpectedly split their writes. TrueClock keeps local snapshots of the latest task and alarm records while external storage is online. If the drive is unavailable at the next launch, the app uses those snapshots. Changes made offline are merged into the remounted folder on a later launch; destination files are backed up before merging, and offline records take precedence when IDs match.
+
 
 ---
 
